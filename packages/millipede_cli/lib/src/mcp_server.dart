@@ -62,12 +62,22 @@ class McpServer {
   final Map<String, McpTool> _tools;
 
   /// Returns the response line, or null when [line] is a notification.
+  /// This method is TOTAL: it never throws; malformed input returns a
+  /// structured JSON-RPC error response instead.
   Future<String?> handleLine(String line) async {
     Object? id;
     try {
-      final message = (jsonDecode(line) as Map).cast<String, Object?>();
+      final decoded = jsonDecode(line);
+      if (decoded is! Map) {
+        return _error(id, -32700, 'Parse error: expected a JSON object');
+      }
+      final message = decoded.cast<String, Object?>();
       id = message['id'];
-      final method = message['method'] as String?;
+      final rawMethod = message['method'];
+      if (rawMethod is! String?) {
+        return _error(id, -32600, 'Invalid Request: method must be a string');
+      }
+      final method = rawMethod;
       final params =
           (message['params'] as Map?)?.cast<String, Object?>() ?? {};
       final isNotification = id == null;
@@ -90,7 +100,8 @@ class McpServer {
             'tools': [for (final t in _tools.values) t.descriptor]
           });
         case 'tools/call':
-          final toolName = params['name'] as String?;
+          final rawName = params['name'];
+          final toolName = rawName is String ? rawName : null;
           final tool = _tools[toolName];
           if (tool == null) {
             return _error(id, -32602, 'Unknown tool: $toolName');
@@ -111,6 +122,8 @@ class McpServer {
       }
     } on FormatException catch (e) {
       return _error(id, -32700, 'Parse error: ${e.message}');
+    } catch (e) {
+      return _error(id, -32603, 'Internal error: $e');
     }
   }
 

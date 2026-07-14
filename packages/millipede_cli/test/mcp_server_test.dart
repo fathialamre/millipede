@@ -118,6 +118,33 @@ void main() {
     expect(((jsonDecode(badJson!) as Map)['error'] as Map)['code'], -32700);
   });
 
+  test('non-object JSON (42, [], string) → parse error, no throw', () async {
+    final s = _server();
+    for (final bad in ['42', '[]', '"x"', 'true', 'null']) {
+      final line = await s.handleLine(bad);
+      expect(line, isNotNull, reason: 'input: $bad');
+      final code = ((jsonDecode(line!) as Map)['error'] as Map)['code'];
+      expect(code, anyOf(-32700, -32600), reason: 'input: $bad');
+    }
+  });
+
+  test('type-mismatched method field → error, no throw', () async {
+    final s = _server();
+    final line = await s.handleLine('{"jsonrpc":"2.0","id":1,"method":42}');
+    expect(line, isNotNull);
+    final err = (jsonDecode(line!) as Map)['error'] as Map;
+    expect(err['code'], anyOf(-32700, -32600));
+  });
+
+  test('type-mismatched tool name field → error, no throw', () async {
+    final s = _server();
+    final line = await s.handleLine(
+        '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":42}}');
+    expect(line, isNotNull);
+    final err = (jsonDecode(line!) as Map)['error'] as Map;
+    expect(err['code'], anyOf(-32700, -32602, -32600));
+  });
+
   test('image results carry base64 data and mime type', () async {
     final s = McpServer(name: 'm', version: '0', tools: [
       McpTool(
