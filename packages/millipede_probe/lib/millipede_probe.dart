@@ -2,3 +2,4 @@
 library;
 
 // Exports are added as src files land in later tasks.
+export 'src/log_collector.dart' show LogCollector, MilliLog;
