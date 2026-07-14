@@ -1,0 +1,7 @@
+name: millipede_workspace
+publish_to: none
+environment:
+  sdk: ^3.11.0
+workspace:
+  - packages/millipede_probe
+  - packages/millipede_cli
