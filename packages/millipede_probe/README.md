@@ -52,9 +52,9 @@ Use `MilliLog` to emit log entries the agent can read via `get_logs`:
 ```dart
 import 'package:millipede_probe/millipede_probe.dart';
 
-MilliLog.info('user signed in', data: {'userId': user.id});
-MilliLog.warn('retry attempt', data: {'n': retryCount});
-MilliLog.error('checkout failed', error: e, stackTrace: st);
+MilliLog.info('user signed in');
+MilliLog.warn('retry attempt');
+MilliLog.error('checkout failed: $e');
 ```
 
 Entries appear alongside `debugPrint` and Flutter framework errors in the agent's log view. Prefer `MilliLog` over `debugPrint` for events you want the agent to act on — the level field (`info`/`warn`/`error`) makes them easier to filter.

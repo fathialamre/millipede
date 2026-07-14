@@ -86,7 +86,7 @@ import 'package:millipede_probe/millipede_probe.dart';
 
 MilliLog.info('user signed in');
 MilliLog.warn('token expiring soon');
-MilliLog.error('checkout failed', error: e);
+MilliLog.error('checkout failed: $e');
 ```
 
 Logs are surfaced through `get_logs` so the agent can read them as part of verification.
