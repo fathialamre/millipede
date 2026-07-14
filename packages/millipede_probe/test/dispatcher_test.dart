@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:millipede_probe/src/dispatcher.dart';
+import 'package:millipede_probe/src/element_registry.dart';
+import 'package:millipede_probe/src/route_tracker.dart';
+
+MilliDispatcher _fresh() {
+  final registry = ElementRegistry();
+  return MilliDispatcher(registry: registry, routes: RouteTracker());
+}
+
+void main() {
+  testWidgets('snapshot returns elements plus current route', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: Text('hello'))));
+    final d = _fresh();
+    final result = await d.handle('snapshot', {});
+    expect(result['route'], isA<String>());
+    expect((result['elements']! as List), isNotEmpty);
+  });
+
+  testWidgets('tap through the dispatcher fires the button', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ElevatedButton(
+                onPressed: () => tapped = true,
+                child: const Text('Go')))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'button')['id']! as String;
+    final tapFuture = d.handle('tap', {'id': id});
+    await tester.pump(const Duration(milliseconds: 100));
+    final result = await tapFuture;
+    expect(result.containsKey('error'), isFalse, reason: '$result');
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('stale id returns structured stale_element error',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Text('x')));
+    final d = _fresh();
+    final result = await d.handle('tap', {'id': 'm999'});
+    expect((result['error']! as Map)['code'], 'stale_element');
+  });
+
+  testWidgets('unknown method and missing param are structured errors',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Text('x')));
+    final d = _fresh();
+    expect(((await d.handle('teleport', {}))['error']! as Map)['code'],
+        'unknown_method');
+    expect(((await d.handle('tap', {}))['error']! as Map)['code'],
+        'missing_param');
+  });
+
+  testWidgets('logs and network methods return tails', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Text('x')));
+    final d = _fresh();
+    final logs = await d.handle('logs', {'limit': '5'});
+    expect(logs['logs'], isA<List<Object?>>());
+    final net = await d.handle('network', {});
+    expect(net['requests'], isA<List<Object?>>());
+  });
+}
