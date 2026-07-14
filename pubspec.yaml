@@ -5,3 +5,4 @@ environment:
 workspace:
   - packages/millipede_probe
   - packages/millipede_cli
+  - examples/demo_app
