@@ -58,6 +58,7 @@ class GestureDriver {
 
   Future<Map<String, Object?>> scroll(String id, double dy) async {
     final element = registry.lookup(id);
+    await _ensureVisible(element);
     final start = _centerOf(element, id);
     final pointer = ++_pointerId;
     final binding = GestureBinding.instance;
