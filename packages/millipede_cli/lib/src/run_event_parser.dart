@@ -25,9 +25,11 @@ class FlutterRunEvents {
       if (event is! String || params is! Map) continue;
       switch (event) {
         case 'app.start':
-          appId = params['appId'] as String? ?? appId;
+          final id = params['appId'];
+          if (id is String) appId = id;
         case 'app.debugPort':
-          wsUri = params['wsUri'] as String? ?? wsUri;
+          final uri = params['wsUri'];
+          if (uri is String) wsUri = uri;
         case 'app.started':
           started = true;
       }

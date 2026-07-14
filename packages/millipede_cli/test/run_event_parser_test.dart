@@ -30,4 +30,15 @@ void main() {
     expect(events.ready, isFalse);
     expect(events.appId, isNull);
   });
+
+  test('wrong-typed params fields are ignored, not thrown on', () {
+    final events = FlutterRunEvents();
+    events.feed('[{"event":"app.start","params":{"appId":42}}]');
+    events.feed('[{"event":"app.debugPort","params":{"wsUri":true}}]');
+    events.feed('[{"event":"app.started","params":{"appId":99}}]');
+    expect(events.appId, isNull);
+    expect(events.wsUri, isNull);
+    expect(events.started, isTrue);
+    expect(events.ready, isFalse);
+  });
 }
