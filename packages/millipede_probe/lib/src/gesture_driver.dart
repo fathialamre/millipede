@@ -1,0 +1,117 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+
+import 'element_registry.dart';
+
+class MilliActionException implements Exception {
+  MilliActionException(this.code, this.message);
+
+  final String code;
+  final String message;
+
+  @override
+  String toString() => '$code: $message';
+}
+
+/// Synthesizes real gestures against registry elements.
+class GestureDriver {
+  GestureDriver(this.registry);
+
+  final ElementRegistry registry;
+
+  // High base so synthetic pointers never collide with real ones.
+  static int _pointerId = 42000;
+
+  Future<Map<String, Object?>> tap(String id) async {
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final center = _centerOf(element, id);
+    final pointer = ++_pointerId;
+    GestureBinding.instance
+        .handlePointerEvent(PointerDownEvent(pointer: pointer, position: center));
+    GestureBinding.instance
+        .handlePointerEvent(PointerUpEvent(pointer: pointer, position: center));
+    await SchedulerBinding.instance.endOfFrame;
+    return {
+      'tapped': id,
+      'at': {'x': center.dx.round(), 'y': center.dy.round()},
+    };
+  }
+
+  Future<Map<String, Object?>> type(String id, String text) async {
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final state = _editableStateOf(element);
+    if (state == null) {
+      throw MilliActionException(
+          'not_editable', '$id is not a text field. Take a new snapshot.');
+    }
+    state.requestKeyboard();
+    state.updateEditingValue(TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    ));
+    await SchedulerBinding.instance.endOfFrame;
+    return {'typed': text, 'into': id};
+  }
+
+  Future<Map<String, Object?>> scroll(String id, double dy) async {
+    final element = registry.lookup(id);
+    final start = _centerOf(element, id);
+    final pointer = ++_pointerId;
+    final binding = GestureBinding.instance;
+    binding.handlePointerEvent(
+        PointerDownEvent(pointer: pointer, position: start));
+    const steps = 8;
+    final delta = Offset(0, -dy / steps);
+    var position = start;
+    for (var i = 0; i < steps; i++) {
+      position += delta;
+      binding.handlePointerEvent(PointerMoveEvent(
+          pointer: pointer, position: position, delta: delta));
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    binding.handlePointerEvent(
+        PointerUpEvent(pointer: pointer, position: position));
+    await SchedulerBinding.instance.endOfFrame;
+    return {'scrolled': id, 'dy': dy};
+  }
+
+  Offset _centerOf(Element element, String id) {
+    final ro = element.renderObject;
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize) {
+      throw MilliStaleElementException(id);
+    }
+    return MatrixUtils.transformPoint(
+        ro.getTransformTo(null), ro.size.center(Offset.zero));
+  }
+
+  Future<void> _ensureVisible(Element element) async {
+    try {
+      await Scrollable.ensureVisible(element,
+          alignment: 0.5, duration: const Duration(milliseconds: 100));
+    } on Object {
+      // No enclosing scrollable, or it is not scrollable right now — the
+      // subsequent hit test will surface a real failure if there is one.
+    }
+  }
+
+  EditableTextState? _editableStateOf(Element element) {
+    if (element is StatefulElement && element.state is EditableTextState) {
+      return element.state as EditableTextState;
+    }
+    EditableTextState? found;
+    void walk(Element e) {
+      if (found != null) return;
+      if (e is StatefulElement && e.state is EditableTextState) {
+        found = e.state as EditableTextState;
+      } else {
+        e.visitChildren(walk);
+      }
+    }
+
+    element.visitChildren(walk);
+    return found;
+  }
+}

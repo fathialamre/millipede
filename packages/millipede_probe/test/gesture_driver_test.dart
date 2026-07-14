@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:millipede_probe/src/element_registry.dart';
+import 'package:millipede_probe/src/gesture_driver.dart';
+import 'package:millipede_probe/src/tree_reader.dart';
+
+Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+
+/// Snapshot and return the id of the first element matching [type].
+String _idOf(ElementRegistry registry, String type) {
+  final elements = (TreeReader(registry).snapshot()['elements']! as List)
+      .cast<Map<String, Object?>>();
+  return elements.firstWhere((e) => e['type'] == type)['id']! as String;
+}
+
+/// Await [action] while pumping frames so endOfFrame/animations complete.
+Future<T> _pumped<T>(WidgetTester tester, Future<T> action) async {
+  T? result;
+  var done = false;
+  action.then((r) {
+    result = r;
+    done = true;
+  });
+  for (var i = 0; i < 60 && !done; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  expect(done, isTrue, reason: 'action did not complete within 60 frames');
+  return result as T;
+}
+
+void main() {
+  testWidgets('tap fires onPressed via real pointer events', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(_wrap(Center(
+      child: ElevatedButton(
+          onPressed: () => tapped = true, child: const Text('Go')),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'button');
+    await _pumped(tester, GestureDriver(registry).tap(id));
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('type focuses the field and fills it', (tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(_wrap(TextField(
+        controller: controller,
+        decoration: const InputDecoration(labelText: 'Email'))));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'textField');
+    await _pumped(
+        tester, GestureDriver(registry).type(id, 'user@demo.com'));
+    expect(controller.text, 'user@demo.com');
+  });
+
+  testWidgets('scroll moves a ListView', (tester) async {
+    final controller = ScrollController();
+    await tester.pumpWidget(_wrap(ListView.builder(
+      controller: controller,
+      itemCount: 100,
+      itemBuilder: (_, i) => SizedBox(height: 48, child: Text('Item $i')),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'scrollable');
+    await _pumped(tester, GestureDriver(registry).scroll(id, 300));
+    expect(controller.offset, greaterThan(100));
+  });
+
+  testWidgets('tap auto-scrolls an off-viewport (but mounted) target',
+      (tester) async {
+    var tapped = false;
+    final scrollController = ScrollController();
+    await tester.pumpWidget(_wrap(SingleChildScrollView(
+      controller: scrollController,
+      child: Column(children: [
+        ElevatedButton(
+            onPressed: () => tapped = true, child: const Text('Buy')),
+        const SizedBox(height: 3000),
+      ]),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'button');
+    scrollController.jumpTo(2000); // button scrolled out of view, still mounted
+    await tester.pump();
+    await _pumped(tester, GestureDriver(registry).tap(id));
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('unknown id throws MilliStaleElementException', (tester) async {
+    await tester.pumpWidget(_wrap(const Text('x')));
+    final driver = GestureDriver(ElementRegistry());
+    expect(() => driver.tap('m999'),
+        throwsA(isA<MilliStaleElementException>()));
+  });
+
+  testWidgets('type on a non-editable throws MilliActionException',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const Text('just text')));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'text');
+    await expectLater(GestureDriver(registry).type(id, 'nope'),
+        throwsA(isA<MilliActionException>()));
+  });
+}
