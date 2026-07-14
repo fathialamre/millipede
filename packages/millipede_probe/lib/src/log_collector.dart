@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 /// Ring buffer of app log lines, fed by debugPrint, FlutterError, and MilliLog.
 class LogCollector {
-  LogCollector(this.capacity);
+  LogCollector(this.capacity) : assert(capacity > 0, 'capacity must be > 0');
 
   static final LogCollector instance = LogCollector(500);
 
@@ -30,7 +30,7 @@ class LogCollector {
   void add(String level, String message) {
     if (_entries.length >= capacity) _entries.removeFirst();
     _entries.addLast({
-      'ts': DateTime.now().toIso8601String(),
+      'ts': DateTime.now().toUtc().toIso8601String(),
       'level': level,
       'message': message,
     });
