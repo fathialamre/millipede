@@ -1,0 +1,163 @@
+import 'app_runner.dart';
+import 'mcp_server.dart';
+import 'vm_bridge.dart';
+
+class MilliSession {
+  MilliSession({
+    required this.runner,
+    required this.bridge,
+    required this.projectPath,
+    this.deviceId,
+  });
+
+  final AppRunner runner;
+  final VmBridge bridge;
+  final String projectPath;
+  final String? deviceId;
+}
+
+Map<String, Object?> _schema(Map<String, Object?> properties,
+        [List<String> required = const []]) =>
+    {
+      'type': 'object',
+      'properties': properties,
+      if (required.isNotEmpty) 'required': required,
+    };
+
+String _str(Object? value, [String fallback = '']) =>
+    value?.toString() ?? fallback;
+
+List<McpTool> buildTools(MilliSession session) {
+  Future<McpToolResult> passthrough(String method,
+      [Map<String, String> args = const {}]) async {
+    return McpToolResult.json(await session.bridge.callExt(method, args));
+  }
+
+  return [
+    McpTool(
+      name: 'boot',
+      description:
+          'Start the Flutter app (flutter run --debug) and connect to its '
+          'millipede probe. Must be called before any other tool.',
+      inputSchema: _schema({
+        'device': {
+          'type': 'string',
+          'description': 'Device id override (defaults to CLI --device).'
+        },
+      }),
+      handler: (args) async {
+        final result = await session.runner.boot(
+          projectPath: session.projectPath,
+          deviceId: (args['device'] as String?) ?? session.deviceId,
+        );
+        await session.bridge.connect(result.wsUri);
+        final ping = await session.bridge.callExt('ping');
+        return McpToolResult.json({
+          'booted': true,
+          'appId': result.appId,
+          'probe': ping,
+        });
+      },
+    ),
+    McpTool(
+      name: 'stop',
+      description: 'Stop the running app and disconnect.',
+      inputSchema: _schema({}),
+      handler: (_) async {
+        await session.bridge.disconnect();
+        await session.runner.stop();
+        return McpToolResult.json({'stopped': true});
+      },
+    ),
+    McpTool(
+      name: 'snapshot',
+      description:
+          'Current screen as ~15-25 labeled elements (id, type, label, '
+          'text, rect). Ids go stale after the UI changes — re-snapshot.',
+      inputSchema: _schema({}),
+      handler: (_) => passthrough('snapshot'),
+    ),
+    McpTool(
+      name: 'tap',
+      description: 'Tap an element by snapshot id (real pointer events).',
+      inputSchema: _schema({
+        'id': {'type': 'string', 'description': 'Element id, e.g. m3'},
+      }, [
+        'id'
+      ]),
+      handler: (args) => passthrough('tap', {'id': _str(args['id'])}),
+    ),
+    McpTool(
+      name: 'type',
+      description: 'Focus a text field by id and type text into it.',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'text': {'type': 'string'},
+      }, [
+        'id',
+        'text'
+      ]),
+      handler: (args) => passthrough(
+          'type', {'id': _str(args['id']), 'text': _str(args['text'])}),
+    ),
+    McpTool(
+      name: 'scroll',
+      description:
+          'Drag-scroll a scrollable element. dy > 0 scrolls content down.',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'dy': {'type': 'number', 'description': 'Pixels, default 300'},
+      }, [
+        'id'
+      ]),
+      handler: (args) => passthrough('scroll',
+          {'id': _str(args['id']), 'dy': _str(args['dy'], '300')}),
+    ),
+    McpTool(
+      name: 'wait_for_route',
+      description:
+          'Wait until navigation settles after an action. Returns '
+          '{route, changed}. Never hangs (default timeout 10s).',
+      inputSchema: _schema({
+        'timeout_ms': {'type': 'number'},
+      }),
+      handler: (args) => passthrough('waitForRoute',
+          {'timeoutMs': _str(args['timeout_ms'], '10000')}),
+    ),
+    McpTool(
+      name: 'get_logs',
+      description:
+          'Recent app logs (debugPrint, Flutter errors, MilliLog).',
+      inputSchema: _schema({
+        'limit': {'type': 'number', 'description': 'Default 50'},
+      }),
+      handler: (args) =>
+          passthrough('logs', {'limit': _str(args['limit'], '50')}),
+    ),
+    McpTool(
+      name: 'get_network',
+      description:
+          'Recent HTTP calls: method, url, status, durationMs. Use to '
+          'verify outcomes, not just gestures.',
+      inputSchema: _schema({
+        'limit': {'type': 'number', 'description': 'Default 30'},
+      }),
+      handler: (args) =>
+          passthrough('network', {'limit': _str(args['limit'], '30')}),
+    ),
+    McpTool(
+      name: 'screenshot',
+      description: 'PNG screenshot of the current screen (diagnostics).',
+      inputSchema: _schema({}),
+      handler: (_) async {
+        final result = await session.bridge.callExt('screenshot');
+        final png = result['png'] as String?;
+        if (png == null) {
+          return McpToolResult.error(
+              'screenshot failed: ${result['error'] ?? result}');
+        }
+        return McpToolResult.image(png);
+      },
+    ),
+  ];
+}
