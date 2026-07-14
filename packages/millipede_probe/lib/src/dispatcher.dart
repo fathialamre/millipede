@@ -70,6 +70,7 @@ class MilliDispatcher {
         'waitForRoute': (p) => _routes.waitForRoute(
               timeoutMs: int.parse(p['timeoutMs'] ?? '10000'),
               quietMs: int.parse(p['quietMs'] ?? '300'),
+              fromRoute: p['fromRoute'],
             ),
         'logs': (p) async =>
             {'logs': _logs.tail(int.parse(p['limit'] ?? '50'))},

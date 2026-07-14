@@ -117,12 +117,21 @@ List<McpTool> buildTools(MilliSession session) {
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '
-          '{route, changed}. Never hangs (default timeout 10s).',
+          '{route, changed}. Never hangs (default timeout 10s). '
+          'Pass from_route (the route before the action) to correctly '
+          'detect navigations that completed before this call arrived.',
       inputSchema: _schema({
         'timeout_ms': {'type': 'number'},
+        'from_route': {
+          'type': 'string',
+          'description': 'Route before the action (e.g. snap[\'route\']). '
+              'Fixes race where fast navigation settles before this call.',
+        },
       }),
-      handler: (args) => passthrough('waitForRoute',
-          {'timeoutMs': _str(args['timeout_ms'], '10000')}),
+      handler: (args) => passthrough('waitForRoute', {
+        'timeoutMs': _str(args['timeout_ms'], '10000'),
+        if (args['from_route'] != null) 'fromRoute': _str(args['from_route']),
+      }),
     ),
     McpTool(
       name: 'get_logs',

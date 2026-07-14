@@ -34,6 +34,10 @@ class TreeReader {
           out.add(_info(element, _tappableType(element.widget),
               tappable: true, label: _collectText(element)));
         }
+        // Recurse only looking for nested toggles (Switch / Checkbox).
+        // This surfaces the Switch inside a SwitchListTile whose InkWell
+        // absorbs normal traversal, without duplicating text/icon children.
+        element.visitChildren((c) => _visitToggleOnly(c, out));
       case _Kind.toggle:
         if (_isVisible(element)) {
           out.add(_info(element,
@@ -66,6 +70,27 @@ class TreeReader {
           final image = element.widget as Image;
           out.add(_info(element, 'image', label: image.semanticLabel));
         }
+    }
+  }
+
+  /// Walks [element]'s subtree looking ONLY for toggle widgets (Switch /
+  /// Checkbox), recursing through tappables and structural widgets but NOT
+  /// emitting them. Text, icons, images, and editable elements are ignored
+  /// (they are already captured by their ancestor's label / the normal pass).
+  void _visitToggleOnly(Element element, List<Map<String, Object?>> out) {
+    switch (_classify(element.widget)) {
+      case _Kind.toggle:
+        if (_isVisible(element)) {
+          out.add(_info(element,
+              element.widget is Checkbox ? 'checkbox' : 'switch',
+              tappable: true));
+        }
+      case _Kind.tappable:
+      case _Kind.none:
+      case _Kind.scrollable:
+        element.visitChildren((c) => _visitToggleOnly(c, out));
+      default:
+        break; // text / icon / image / editable — stop here
     }
   }
 

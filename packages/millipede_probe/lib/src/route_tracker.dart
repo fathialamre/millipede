@@ -17,8 +17,12 @@ class RouteTracker {
   Future<Map<String, Object?>> waitForRoute({
     int timeoutMs = 10000,
     int quietMs = 300,
+    String? fromRoute,
   }) async {
-    final startRoute = _current;
+    // If fromRoute is provided (the caller's pre-action route), use it as the
+    // baseline so we detect navigations that happened before this call was
+    // processed (common with fast in-process HTTP servers).
+    final startRoute = fromRoute ?? _current;
     final stopwatch = Stopwatch()..start();
     while (stopwatch.elapsedMilliseconds < timeoutMs) {
       final changed = _current != startRoute;
