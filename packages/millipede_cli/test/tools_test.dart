@@ -129,4 +129,14 @@ void main() {
     expect(line, contains('"isError":true'));
     expect(line, contains('boot'));
   });
+
+  test('tools report app_terminated after the process dies', () async {
+    final (session, _) = _session();
+    await _tool(session, 'boot').handler({});
+    // Kill only the process; leave the bridge "connected".
+    await session.runner.stop();
+    final result = await _tool(session, 'snapshot').handler({});
+    final text = result.content.single['text']! as String;
+    expect(text, contains('app_terminated'));
+  });
 }

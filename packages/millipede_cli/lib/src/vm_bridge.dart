@@ -45,16 +45,25 @@ class VmBridge {
     if (service == null) {
       throw StateError('Not connected — boot the app first.');
     }
-    try {
+    Future<Map<String, Object?>> attempt() async {
       final response = await service.callServiceExtension(
         'ext.millipede.$method',
         isolateId: _isolateId,
         args: args,
       );
       return (response.json ?? {}).cast<String, Object?>();
+    }
+
+    try {
+      return await attempt();
     } on RPCError catch (e) {
       if (e.code == -32601) throw ProbeMissingException();
-      rethrow;
+      // Isolate likely replaced by a hot restart — re-resolve and retry once.
+      final vm = await service.getVM();
+      final isolates = vm.isolates ?? [];
+      if (isolates.isEmpty) rethrow;
+      _isolateId = isolates.first.id;
+      return attempt();
     }
   }
 

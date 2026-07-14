@@ -31,6 +31,35 @@ class _FakeVmService implements VmService {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+class _RestartingVmService implements VmService {
+  int getVmCalls = 0;
+  int extCalls = 0;
+  String? lastIsolateId;
+
+  @override
+  Future<VM> getVM() async {
+    getVmCalls++;
+    return VM(isolates: [
+      IsolateRef(id: 'isolates/main$getVmCalls', name: 'main')
+    ]);
+  }
+
+  @override
+  Future<Response> callServiceExtension(String method,
+      {String? isolateId, Map<String, dynamic>? args}) async {
+    extCalls++;
+    lastIsolateId = isolateId;
+    if (extCalls == 1) {
+      // Simulates the isolate that died in a hot restart.
+      throw RPCError('callServiceExtension', 105, 'Isolate not runnable');
+    }
+    return Response()..json = {'ok': true};
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 void main() {
   test('callExt prefixes ext.millipede. and returns response json', () async {
     final fake = _FakeVmService();
@@ -62,5 +91,15 @@ void main() {
   test('callExt before connect throws a clear StateError', () {
     final bridge = VmBridge(connector: (_) async => _FakeVmService());
     expect(() => bridge.callExt('ping'), throwsStateError);
+  });
+
+  test('hot restart: refreshes the isolate and retries once', () async {
+    final fake = _RestartingVmService();
+    final bridge = VmBridge(connector: (_) async => fake);
+    await bridge.connect('ws://ignored'); // resolves isolates/main1
+    final result = await bridge.callExt('ping');
+    expect(result['ok'], true);
+    expect(fake.extCalls, 2);
+    expect(fake.lastIsolateId, 'isolates/main2');
   });
 }

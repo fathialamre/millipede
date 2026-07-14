@@ -14,6 +14,9 @@ class MilliSession {
   final VmBridge bridge;
   final String projectPath;
   final String? deviceId;
+
+  /// Set to [true] once the app has been successfully booted; reset on stop.
+  bool everBooted = false;
 }
 
 Map<String, Object?> _schema(Map<String, Object?> properties,
@@ -30,6 +33,15 @@ String _str(Object? value, [String fallback = '']) =>
 List<McpTool> buildTools(MilliSession session) {
   Future<McpToolResult> passthrough(String method,
       [Map<String, String> args = const {}]) async {
+    if (session.everBooted && !session.runner.isRunning) {
+      return McpToolResult.json({
+        'error': {
+          'code': 'app_terminated',
+          'message': 'The app process has exited. Recent output:\n'
+              '${session.runner.diagnosticsTail}\nCall boot to relaunch.',
+        }
+      });
+    }
     return McpToolResult.json(await session.bridge.callExt(method, args));
   }
 
@@ -46,6 +58,7 @@ List<McpTool> buildTools(MilliSession session) {
         },
       }),
       handler: (args) async {
+        session.everBooted = true;
         final result = await session.runner.boot(
           projectPath: session.projectPath,
           deviceId: (args['device'] as String?) ?? session.deviceId,
@@ -66,6 +79,7 @@ List<McpTool> buildTools(MilliSession session) {
       handler: (_) async {
         await session.bridge.disconnect();
         await session.runner.stop();
+        session.everBooted = false;
         return McpToolResult.json({'stopped': true});
       },
     ),

@@ -37,6 +37,10 @@ class AppRunner {
 
   bool get isRunning => _process != null;
 
+  String get diagnosticsTail =>
+      ['--- stderr ---', ..._stderrTail, '--- stdout ---', ..._stdoutTail]
+          .join('\n');
+
   Future<BootResult> boot({
     required String projectPath,
     String? deviceId,
