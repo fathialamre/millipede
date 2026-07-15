@@ -65,6 +65,7 @@ Run the install script from the millipede repo root. It compiles a self-containe
 **Manual equivalent:**
 
 ```bash
+# from repo root
 dart compile exe packages/millipede_cli/bin/millipede_cli.dart -o ~/.local/bin/millipede
 ```
 

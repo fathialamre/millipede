@@ -26,6 +26,7 @@ Compile a self-contained binary with the install script from the repo root:
 **Manual equivalent:**
 
 ```bash
+# from repo root
 dart compile exe packages/millipede_cli/bin/millipede_cli.dart -o ~/.local/bin/millipede
 ```
 

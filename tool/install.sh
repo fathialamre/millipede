@@ -16,7 +16,7 @@ find_dart() {
     return
   fi
 
-  # Common Flutter SDK install locations (dart lives in <flutter>/bin/dart)
+  # Common Flutter SDK and standalone Dart SDK install locations
   local candidates=(
     "$HOME/development/flutter/bin/dart"
     "$HOME/flutter/bin/dart"
@@ -59,6 +59,9 @@ mkdir -p "$(dirname "$OUT")"
 # ---------------------------------------------------------------------------
 # 3. Compile
 # ---------------------------------------------------------------------------
+echo "Resolving packages..."
+"$DART_BIN" pub get --directory "$REPO"
+
 echo "Compiling $ENTRY → $OUT ..."
 "$DART_BIN" compile exe "$ENTRY" -o "$OUT"
 
@@ -70,7 +73,7 @@ echo "millipede installed at: $OUT"
 echo ""
 echo "Next: register the MCP server with Claude Code:"
 echo ""
-echo "  claude mcp add millipede -- $OUT --project /abs/path/to/your/app"
+echo "  claude mcp add millipede -- \"$OUT\" --project /abs/path/to/your/app"
 echo ""
 echo "  --flutter-bin is auto-detected (omit unless detection fails)."
 echo "  --device is optional — the agent calls list_devices at runtime."
