@@ -1,6 +1,6 @@
 # millipede_cli
 
-The MCP server side of [millipede](../../README.md). It spawns `flutter run --debug`, connects to the probe over the Dart VM service WebSocket, and exposes 10 tools to Claude Code over stdio.
+The MCP server side of [millipede](../../README.md). It spawns `flutter run --debug`, connects to the probe over the Dart VM service WebSocket, and exposes 11 tools to Claude Code over stdio.
 
 ## Protocol
 
@@ -10,34 +10,45 @@ millipede_cli speaks **newline-delimited JSON-RPC on stdio** — one JSON object
 
 | Flag | Required | Description |
 |---|---|---|
-| `--project` | yes | Absolute path to the Flutter app to drive. |
-| `--flutter-bin` | yes | Path to the `flutter` binary (e.g. `/Users/you/development/flutter/bin/flutter`). Needed because Claude Code may not inherit your shell PATH. |
-| `--device` | no | Device or simulator UDID. If omitted, Flutter picks the default booted simulator. |
+| `--project` | **yes** | Absolute path to the Flutter app to drive. |
+| `--flutter-bin` | no | Path to the `flutter` binary. Auto-detected from PATH `flutter`, then `~/development/flutter/bin`, `~/flutter/bin`, `/opt/homebrew/bin`, `/usr/local/bin`. Supply only if auto-detection fails. |
+| `--device` | no | Device or simulator UDID. If omitted, the agent calls `list_devices` at runtime to discover available devices and passes one to `boot`. |
+
+## Install (compiled binary)
+
+Compile a self-contained binary with the install script from the repo root:
+
+```bash
+./tool/install.sh                          # → ~/.local/bin/millipede
+./tool/install.sh /usr/local/bin/millipede # custom path
+```
+
+**Manual equivalent:**
+
+```bash
+dart compile exe packages/millipede_cli/bin/millipede_cli.dart -o ~/.local/bin/millipede
+```
+
+The binary is self-contained — no Dart toolchain required at runtime.
 
 ## Register with Claude Code
 
 ```bash
-claude mcp add millipede -- dart run /Users/alamre/dev/millipede/packages/millipede_cli/bin/millipede_cli.dart \
-  --project /path/to/your/app \
-  --flutter-bin /Users/alamre/development/flutter/bin/flutter \
-  --device 381568F1-2A0E-4EF4-A14D-968A28004B85
+claude mcp add millipede -- millipede --project /abs/path/to/your/app
 ```
 
-Adjust `--project`, `--flutter-bin`, and `--device` for your machine. After registration, Claude Code will start the server on demand and communicate with it over stdio MCP — no background daemon, no open ports.
+`--flutter-bin` and `--device` are optional (see Flags above). After registration, Claude Code starts the server on demand over stdio MCP — no background daemon, no open ports.
 
 ## Running directly (for debugging)
 
-You can pipe MCP messages to the CLI by hand:
+You can pipe MCP messages to the binary by hand:
 
 ```bash
-dart run bin/millipede_cli.dart \
-  --project /path/to/your/app \
-  --flutter-bin /path/to/flutter \
-  --device <udid>
+millipede --project /path/to/your/app
 ```
 
 Then write newline-terminated JSON-RPC requests on stdin and read responses on stdout. See the [MCP spec](https://spec.modelcontextprotocol.io/) for the wire format.
 
 ## Tools exposed
 
-See the [root README tool table](../../README.md#mcp-tool-surface-10-tools) for the full list and descriptions.
+See the [root README tool table](../../README.md#mcp-tool-surface-11-tools) for the full list and descriptions. The 11 tools are: `list_devices`, `boot`, `stop`, `snapshot`, `tap`, `type`, `scroll`, `wait_for_route`, `get_logs`, `get_network`, `screenshot`.
