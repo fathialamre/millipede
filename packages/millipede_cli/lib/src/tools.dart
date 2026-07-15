@@ -1,4 +1,5 @@
 import 'app_runner.dart';
+import 'device_lister.dart';
 import 'mcp_server.dart';
 import 'vm_bridge.dart';
 
@@ -7,12 +8,14 @@ class MilliSession {
     required this.runner,
     required this.bridge,
     required this.projectPath,
+    required this.deviceLister,
     this.deviceId,
   });
 
   final AppRunner runner;
   final VmBridge bridge;
   final String projectPath;
+  final DeviceLister deviceLister;
   final String? deviceId;
 
   /// Set to [true] once the app has been successfully booted; reset on stop.
@@ -46,6 +49,17 @@ List<McpTool> buildTools(MilliSession session) {
   }
 
   return [
+    McpTool(
+      name: 'list_devices',
+      description:
+          'List available devices/simulators (id, name, platform, emulator). '
+          'Call before boot to pick a device.',
+      inputSchema: _schema({}),
+      handler: (_) async {
+        final devices = await session.deviceLister.list();
+        return McpToolResult.json({'devices': devices});
+      },
+    ),
     McpTool(
       name: 'boot',
       description:

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:millipede_cli/src/app_runner.dart';
+import 'package:millipede_cli/src/device_lister.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
 import 'package:millipede_cli/src/tools.dart';
 import 'package:millipede_cli/src/vm_bridge.dart';
@@ -38,6 +39,9 @@ class _FakeVmService implements VmService {
           baseArgs: ['run', 'test/fixtures/fake_flutter.dart']),
       bridge: VmBridge(connector: (_) async => fake),
       projectPath: Directory.current.path,
+      deviceLister: DeviceLister(
+          executable: Platform.resolvedExecutable,
+          baseArgs: ['run', 'test/fixtures/fake_devices.dart']),
     ),
     fake,
   );
@@ -47,9 +51,10 @@ McpTool _tool(MilliSession s, String name) =>
     buildTools(s).firstWhere((t) => t.name == name);
 
 void main() {
-  test('exposes exactly the 10 MVP tools', () {
+  test('exposes exactly the 11 tools in order', () {
     final (session, _) = _session();
     expect(buildTools(session).map((t) => t.name).toList(), [
+      'list_devices',
       'boot',
       'stop',
       'snapshot',
@@ -61,6 +66,16 @@ void main() {
       'get_network',
       'screenshot',
     ]);
+  });
+
+  test('list_devices returns a devices list', () async {
+    final (session, _) = _session();
+    final result = await _tool(session, 'list_devices').handler({});
+    expect(result.isError, isFalse);
+    final text = result.content.single['text']! as String;
+    // The result is JSON-encoded in content[0]['text']; verify it has 'devices'.
+    expect(text, contains('"devices"'));
+    expect(text, contains('"emulator"'));
   });
 
   test('boot runs the app, connects the bridge, and pings the probe',

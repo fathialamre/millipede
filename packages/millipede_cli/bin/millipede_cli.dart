@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:millipede_cli/src/app_runner.dart';
+import 'package:millipede_cli/src/device_lister.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
 import 'package:millipede_cli/src/tools.dart';
 import 'package:millipede_cli/src/vm_bridge.dart';
@@ -21,6 +22,7 @@ Future<void> main(List<String> argv) async {
     bridge: VmBridge(),
     projectPath: projectPath,
     deviceId: deviceId.isEmpty ? null : deviceId,
+    deviceLister: DeviceLister.flutter(flutterBin),
   );
   final server = McpServer(
       name: 'millipede', version: '0.1.0', tools: buildTools(session));
