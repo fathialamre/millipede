@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:millipede_cli/src/app_runner.dart';
+import 'package:millipede_cli/src/cli.dart';
 import 'package:millipede_cli/src/device_lister.dart';
 import 'package:millipede_cli/src/flutter_bin.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
@@ -28,6 +29,34 @@ String? _whichFlutter() {
 }
 
 Future<void> main(List<String> argv) async {
+  final (command, rest) = parseArgs(argv);
+
+  switch (command) {
+    case MilliCommand.help:
+      stdout.write(helpText);
+      return;
+
+    case MilliCommand.doctor:
+      stderr.writeln('millipede: `doctor` is not available yet');
+      exitCode = 1;
+      return;
+
+    case MilliCommand.init:
+      stderr.writeln('millipede: `init` is not available yet');
+      exitCode = 1;
+      return;
+
+    case MilliCommand.register:
+      stderr.writeln('millipede: `register` is not available yet');
+      exitCode = 1;
+      return;
+
+    case MilliCommand.serve:
+      await _serve(rest);
+  }
+}
+
+Future<void> _serve(List<String> argv) async {
   final projectPath = _flag(argv, '--project', Directory.current.path);
   final flutterBinFlag = _flag(argv, '--flutter-bin', '');
   final deviceId = _flag(argv, '--device', '');
