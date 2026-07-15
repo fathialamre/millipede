@@ -219,5 +219,64 @@ void main(List<String> args) {
       expect(result.status, PatchStatus.patched);
       expect(result.content, contains('MilliProbe.install();'));
     });
+
+    test('comment-before-main: comment line with main() { is not matched', () {
+      const input = '''
+import 'package:flutter/material.dart';
+
+// call main() { somewhere
+void main() {
+  runApp(const MyApp());
+}
+''';
+      final result = patchMainDart(input);
+      // Must be patched (real main found), not couldNotPatch.
+      expect(result.status, isNot(equals(PatchStatus.couldNotPatch)),
+          reason: 'should find the real main(), not bail out');
+      final lines = result.content.split('\n');
+      final installIdx =
+          lines.indexWhere((l) => l.contains('MilliProbe.install();'));
+      // install() must not appear before imports (top-level injection = broken Dart).
+      final firstImportIdx =
+          lines.indexWhere((l) => l.trim().startsWith('import '));
+      expect(installIdx, greaterThan(firstImportIdx),
+          reason:
+              'install() before imports means comment line was matched (top-level broken Dart)');
+      // install() must follow the real void main() { line, not the comment line.
+      final realMainIdx = lines.indexWhere(
+          (l) => RegExp(r'^\s*void main\s*\(').hasMatch(l));
+      expect(installIdx, greaterThan(realMainIdx),
+          reason: 'install() must be inside the real main(), not at top level');
+    });
+
+    test('identifier-substring: setupMain() is not matched instead of main()', () {
+      const input = '''
+import 'package:flutter/material.dart';
+
+void setupMain() {
+  doThing();
+}
+
+void main() {
+  runApp(const MyApp());
+}
+''';
+      final result = patchMainDart(input);
+      expect(result.status, PatchStatus.patched);
+      final lines = result.content.split('\n');
+      // install() must NOT be injected into setupMain().
+      final setupMainIdx =
+          lines.indexWhere((l) => l.contains('void setupMain()'));
+      expect(lines[setupMainIdx + 1].trim(),
+          isNot(contains('MilliProbe.install')),
+          reason: 'install() must not be inserted into setupMain()');
+      // install() must come immediately after the real void main() { line.
+      final realMainIdx = lines.indexWhere(
+          (l) => RegExp(r'^\s*void main\s*\(').hasMatch(l));
+      final installIdx =
+          lines.indexWhere((l) => l.contains('MilliProbe.install();'));
+      expect(installIdx, equals(realMainIdx + 1),
+          reason: 'install() must be first statement inside real main()');
+    });
   });
 }

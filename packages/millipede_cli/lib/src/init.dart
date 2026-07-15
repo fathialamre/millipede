@@ -47,28 +47,36 @@ PatchResult patchPubspec(String pubspecContent, String probePath) {
     );
   }
 
-  final editor = YamlEditor(pubspecContent);
-
-  // Ensure dev_dependencies exists.
   try {
-    final node = editor.parseAt(['dev_dependencies']);
-    if (node.value == null) {
-      // Key exists but is null — set to an empty map first.
-      editor.update(['dev_dependencies'], {});
+    final editor = YamlEditor(pubspecContent);
+
+    // Ensure dev_dependencies exists.
+    try {
+      final node = editor.parseAt(['dev_dependencies']);
+      if (node.value == null) {
+        // Key exists but is null — set to an empty map first.
+        editor.update(['dev_dependencies'], {});
+      }
+    } catch (_) {
+      // Key doesn't exist — create it.
+      editor.update(['dev_dependencies'], <String, dynamic>{});
     }
-  } catch (_) {
-    // Key doesn't exist — create it.
-    editor.update(['dev_dependencies'], <String, dynamic>{});
+
+    // Insert the probe entry.
+    editor.update(['dev_dependencies', 'millipede_probe'], {'path': probePath});
+
+    return PatchResult(
+      status: PatchStatus.patched,
+      content: editor.toString(),
+      note: 'Added millipede_probe to dev_dependencies',
+    );
+  } catch (e) {
+    return PatchResult(
+      status: PatchStatus.couldNotPatch,
+      content: pubspecContent,
+      note: 'Could not parse/edit pubspec.yaml: $e',
+    );
   }
-
-  // Insert the probe entry.
-  editor.update(['dev_dependencies', 'millipede_probe'], {'path': probePath});
-
-  return PatchResult(
-    status: PatchStatus.patched,
-    content: editor.toString(),
-    note: 'Added millipede_probe to dev_dependencies',
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -113,9 +121,11 @@ PatchResult patchMainDart(String mainContent) {
   // ── Step 2: find first main() { opening ───────────────────────────────────
   // Pattern: a line containing `main(` and ending with `{` (after trimming),
   // possibly with `async` in between.
-  final mainPattern = RegExp(r'main\s*\(.*\)\s*(async\s*)?\{');
+  final mainPattern = RegExp(
+      r'^\s*(?:void\s+|Future<\s*void\s*>\s+)?main\s*\([^)]*\)\s*(?:async\s*)?\{');
   int mainOpenIdx = -1;
   for (int i = 0; i < lines.length; i++) {
+    if (lines[i].trimLeft().startsWith('//')) continue; // skip comment lines
     if (mainPattern.hasMatch(lines[i])) {
       mainOpenIdx = i;
       break;
@@ -150,7 +160,7 @@ PatchResult patchMainDart(String mainContent) {
     // lastImportIdx is still valid if it was before mainOpenIdx (normal case).
     // If it was after (unusual — import inside main?), it shifted by 1.
     final adjustedImportIdx =
-        lastImportIdx >= mainOpenIdx ? lastImportIdx + 1 : lastImportIdx;
+        lastImportIdx > mainOpenIdx ? lastImportIdx + 1 : lastImportIdx;
     patched.insert(adjustedImportIdx + 1, _probeImport);
   }
 
