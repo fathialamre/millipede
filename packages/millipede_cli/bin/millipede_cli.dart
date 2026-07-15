@@ -8,6 +8,7 @@ import 'package:millipede_cli/src/doctor.dart';
 import 'package:millipede_cli/src/flutter_resolver.dart';
 import 'package:millipede_cli/src/init.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
+import 'package:millipede_cli/src/register.dart';
 import 'package:millipede_cli/src/tools.dart';
 import 'package:millipede_cli/src/vm_bridge.dart';
 
@@ -33,8 +34,7 @@ Future<void> main(List<String> argv) async {
       return;
 
     case MilliCommand.register:
-      stderr.writeln('millipede: `register` is not available yet');
-      exitCode = 1;
+      exitCode = await runRegister(rest);
       return;
 
     case MilliCommand.serve:
