@@ -47,7 +47,6 @@ List<DoctorCheck> _run({
   bool projectExists = true,
   String? pubspecContent = _goodPubspec,
   String? mainDartContent = _goodMain,
-  String version = '0.2.0',
 }) =>
     runDoctorChecks(
       flutterPath: flutterPath,
@@ -56,7 +55,6 @@ List<DoctorCheck> _run({
       projectExists: projectExists,
       pubspecContent: pubspecContent,
       mainDartContent: mainDartContent,
-      version: version,
     );
 
 // ---------------------------------------------------------------------------

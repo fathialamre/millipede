@@ -63,7 +63,7 @@ echo "Resolving packages..."
 "$DART_BIN" pub get --directory "$REPO"
 
 echo "Compiling $ENTRY → $OUT ..."
-"$DART_BIN" compile exe "$ENTRY" -o "$OUT"
+"$DART_BIN" compile exe "$ENTRY" -o "$OUT" "--define=MILLIPEDE_PROBE_PATH=$REPO/packages/millipede_probe"
 
 # ---------------------------------------------------------------------------
 # 4. Success message

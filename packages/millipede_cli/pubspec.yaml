@@ -1,6 +1,6 @@
 name: millipede_cli
 description: MCP server that boots a Flutter app and drives it through the millipede probe.
-version: 0.1.0
+version: 0.3.0
 publish_to: none
 resolution: workspace
 environment:

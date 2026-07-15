@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:millipede_cli/src/device_lister.dart';
 import 'package:millipede_cli/src/flutter_resolver.dart';
+import 'package:millipede_cli/src/version.dart';
 
 /// A single preflight check result.
 class DoctorCheck {
@@ -31,7 +32,6 @@ List<DoctorCheck> runDoctorChecks({
   required bool projectExists,
   required String? pubspecContent,
   required String? mainDartContent,
-  required String version,
 }) {
   // 0. flutter binary
   final flutterDetail = flutterPath ?? 'not found — pass --flutter-bin';
@@ -93,8 +93,6 @@ List<DoctorCheck> runDoctorChecks({
 // Handler
 // ---------------------------------------------------------------------------
 
-const _version = '0.2.0';
-
 String _flag(List<String> argv, String name, String fallback) {
   final index = argv.indexOf(name);
   return index >= 0 && index + 1 < argv.length ? argv[index + 1] : fallback;
@@ -137,9 +135,9 @@ Future<int> runDoctor(List<String> argv) async {
     projectExists: projectExists,
     pubspecContent: pubspecContent,
     mainDartContent: mainDartContent,
-    version: _version,
   );
 
+  stdout.writeln('millipede v$millipedeVersion — setup check');
   for (final check in checks) {
     final icon = check.ok ? '✓' : '✗';
     stdout.writeln('[$icon] ${check.name} — ${check.detail}');

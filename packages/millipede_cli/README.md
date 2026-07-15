@@ -2,11 +2,21 @@
 
 The MCP server side of [millipede](../../README.md). It spawns `flutter run --debug`, connects to the probe over the Dart VM service WebSocket, and exposes 11 tools to Claude Code over stdio.
 
+## Commands
+
+| Command | Description |
+|---|---|
+| `millipede serve` | Start the MCP server (default). Streams JSON-RPC over stdio. |
+| `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project, probe wiring. |
+| `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
+| `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
+| `millipede help` | Print help text. |
+
 ## Protocol
 
 millipede_cli speaks **newline-delimited JSON-RPC on stdio** — one JSON object per line in, one JSON object per line out. This is the MCP (Model Context Protocol) stdio transport. You do not invoke the tools directly; Claude Code does.
 
-## Flags
+## Flags (serve mode)
 
 | Flag | Required | Description |
 |---|---|---|
@@ -23,22 +33,22 @@ Compile a self-contained binary with the install script from the repo root:
 ./tool/install.sh /usr/local/bin/millipede # custom path
 ```
 
-**Manual equivalent:**
-
-```bash
-# from repo root
-dart compile exe packages/millipede_cli/bin/millipede_cli.dart -o ~/.local/bin/millipede
-```
-
 The binary is self-contained — no Dart toolchain required at runtime.
 
-## Register with Claude Code
+## Per-app setup
 
 ```bash
-claude mcp add millipede -- millipede --project /abs/path/to/your/app
-```
+# 1. Wire the probe into the target app
+millipede init /path/to/your/app
 
-`--flutter-bin` and `--device` are optional (see Flags above). After registration, Claude Code starts the server on demand over stdio MCP — no background daemon, no open ports.
+# 2. Add MilliProbe.routeObserver to your MaterialApp (printed by init)
+
+# 3. Register with Claude Code
+cd /path/to/your/app && millipede register
+
+# 4. Verify everything is wired
+millipede doctor --project /path/to/your/app
+```
 
 ## Running directly (for debugging)
 

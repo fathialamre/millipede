@@ -10,6 +10,7 @@ import 'package:millipede_cli/src/init.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
 import 'package:millipede_cli/src/register.dart';
 import 'package:millipede_cli/src/tools.dart';
+import 'package:millipede_cli/src/version.dart';
 import 'package:millipede_cli/src/vm_bridge.dart';
 
 String _flag(List<String> argv, String name, String fallback) {
@@ -69,7 +70,7 @@ Future<void> _serve(List<String> argv) async {
     deviceLister: DeviceLister.flutter(flutterBin),
   );
   final server = McpServer(
-      name: 'millipede', version: '0.1.0', tools: buildTools(session));
+      name: 'millipede', version: millipedeVersion, tools: buildTools(session));
 
   await for (final line
       in stdin.transform(utf8.decoder).transform(const LineSplitter())) {

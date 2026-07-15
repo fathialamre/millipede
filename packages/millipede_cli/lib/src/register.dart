@@ -28,7 +28,7 @@ Future<int> runRegister(List<String> argv) async {
   ProcessResult result;
   try {
     result = await Process.run('claude', args);
-  } catch (_) {
+  } on ProcessException catch (_) {
     stderr.writeln(
       'claude CLI not found. Run manually:\n'
       '  claude mcp add millipede -- $selfPath --project $project',
@@ -36,8 +36,8 @@ Future<int> runRegister(List<String> argv) async {
     return 1;
   }
 
-  final out = result.stdout as String;
-  final err = result.stderr as String;
+  final out = (result.stdout as String?) ?? '';
+  final err = (result.stderr as String?) ?? '';
 
   if (out.isNotEmpty) stdout.write(out);
   if (err.isNotEmpty) stderr.write(err);

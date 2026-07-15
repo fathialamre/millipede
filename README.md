@@ -23,18 +23,80 @@ Millipede lets an AI agent perceive, drive, and verify a live Flutter app during
 
 `millipede_probe` is a Flutter dev-dependency that registers VM service extensions on the running Dart isolate. `millipede_cli` is a Dart CLI that spawns `flutter run --debug`, connects to the probe over the VM service WebSocket, and exposes the 11-tool surface to Claude Code over stdio MCP.
 
-## Quick start
+## Commands
 
-### 1. Add the probe to your app
+| Command | Description |
+|---|---|
+| `millipede serve` | Start the MCP server (default when no subcommand given). |
+| `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project, probe wiring. |
+| `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
+| `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
+| `millipede help` | Print help text. |
 
-```yaml
-# your app's pubspec.yaml
-dev_dependencies:
-  millipede_probe:
-    path: ../millipede/packages/millipede_probe   # until published to pub.dev
+## Quick start (recommended flow)
+
+### 1. Install the CLI
+
+Run the install script from the millipede repo root. It compiles a self-contained binary and places it at `~/.local/bin/millipede` (or any path you supply):
+
+```bash
+./tool/install.sh                          # → ~/.local/bin/millipede
+./tool/install.sh /usr/local/bin/millipede # custom path
 ```
 
-### 2. Install the probe in main.dart
+The binary is self-contained — no `pub get`, no runtime Dart toolchain required.
+
+### 2. Wire the probe into your app
+
+```bash
+millipede init /path/to/your/app
+```
+
+`init` patches `pubspec.yaml` (adds `millipede_probe` as a dev-dependency) and `main.dart` (adds `MilliProbe.install()` before `runApp`). It then prints a one-liner reminder to add the route observer:
+
+```dart
+// In your MaterialApp:
+MaterialApp(
+  navigatorObservers: [MilliProbe.routeObserver],
+  ...
+)
+```
+
+Add that line to your `MaterialApp` to enable route tracking.
+
+`MilliProbe.install()` is safe to leave in permanently — it is a strict no-op when `kReleaseMode` is true.
+
+### 3. Register with Claude Code
+
+```bash
+cd /path/to/your/app
+millipede register
+# or: millipede register --project /path/to/your/app
+```
+
+### 4. Verify setup
+
+```bash
+millipede doctor --project /path/to/your/app
+```
+
+After all checks pass, open Claude Code and ask it to test your app — it will boot the simulator, explore the UI, and verify outcomes without you touching Xcode or writing a test file.
+
+---
+
+### Manual setup (what `init` does, step by step)
+
+If you prefer to wire the probe yourself:
+
+**a. Add the probe to your app's `pubspec.yaml`:**
+
+```yaml
+dev_dependencies:
+  millipede_probe:
+    path: /path/to/millipede/packages/millipede_probe
+```
+
+**b. Install the probe in `main.dart`:**
 
 ```dart
 import 'package:millipede_probe/millipede_probe.dart';
@@ -51,27 +113,7 @@ Future<void> main() async {
 // )
 ```
 
-`MilliProbe.install()` is safe to leave in your code permanently — it is a strict no-op when `kReleaseMode` is true.
-
-### 3. Install the CLI
-
-Run the install script from the millipede repo root. It compiles a self-contained binary and places it at `~/.local/bin/millipede` (or any path you supply):
-
-```bash
-./tool/install.sh                          # → ~/.local/bin/millipede
-./tool/install.sh /usr/local/bin/millipede # custom path
-```
-
-**Manual equivalent:**
-
-```bash
-# from repo root
-dart compile exe packages/millipede_cli/bin/millipede_cli.dart -o ~/.local/bin/millipede
-```
-
-The binary is self-contained — no `pub get`, no runtime Dart toolchain required.
-
-### 4. Register with Claude Code
+**c. Register manually:**
 
 ```bash
 claude mcp add millipede -- millipede --project /abs/path/to/your/app
@@ -79,8 +121,6 @@ claude mcp add millipede -- millipede --project /abs/path/to/your/app
 
 - `--flutter-bin` is **auto-detected** (checks PATH `flutter`, then `~/development/flutter/bin`, `~/flutter/bin`, `/opt/homebrew/bin`, `/usr/local/bin`). Only supply it if auto-detection fails on your machine.
 - `--device` is **optional** — the agent calls `list_devices` at runtime to discover available simulators/devices and passes one to `boot`.
-
-After registration, ask Claude anything about your app and it will boot the simulator, explore the UI, and verify outcomes — all without you touching Xcode or writing a test file.
 
 ## MCP tool surface (11 tools)
 
