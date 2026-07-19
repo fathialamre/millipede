@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:millipede_probe/millipede_probe.dart';
+import 'gestures_tab.dart';
 
 /// In-app fake API so the demo needs no internet and network capture
 /// always has real dart:io traffic to record.
@@ -18,7 +19,7 @@ Future<int> startFakeApi() async {
       res.write(jsonEncode({'ok': ok}));
     } else if (req.uri.path == '/invoices') {
       res.write(jsonEncode([
-        for (var i = 1; i <= 12; i++)
+        for (var i = 1; i <= 50; i++)
           {'id': i, 'title': 'Invoice #$i', 'amount': i * 10}
       ]));
     } else {
@@ -154,12 +155,14 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    const titles = ['Invoices', 'Settings', 'Gestures'];
     return Scaffold(
-      appBar: AppBar(
-          title: Text(_tab == 0 ? 'Invoices' : 'Settings')),
+      appBar: AppBar(title: Text(titles[_tab])),
       body: _tab == 0
           ? InvoicesTab(apiPort: widget.apiPort)
-          : const SettingsTab(),
+          : _tab == 1
+              ? const SettingsTab()
+              : const GesturesTab(),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tab,
         onTap: (i) => setState(() => _tab = i),
@@ -168,6 +171,8 @@ class _HomeShellState extends State<HomeShell> {
               icon: Icon(Icons.receipt_long), label: 'Invoices'),
           BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: 'Settings'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.gesture), label: 'Gestures'),
         ],
       ),
     );
