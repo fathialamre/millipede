@@ -208,6 +208,21 @@ List<McpTool> buildTools(MilliSession session) {
       }),
     ),
     McpTool(
+      name: 'pinch',
+      description:
+          'Pinch-zoom an element. scale>1 zooms in, <1 zooms out '
+          '(InteractiveViewer, maps, images).',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'scale': {'type': 'number', 'description': 'e.g. 2.0 in, 0.5 out'},
+      }, [
+        'id',
+        'scale'
+      ]),
+      handler: (args) => passthrough('pinch',
+          {'id': _str(args['id']), 'scale': _str(args['scale'])}),
+    ),
+    McpTool(
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '

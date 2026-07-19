@@ -158,6 +158,42 @@ class GestureDriver {
     return {'dragged': id, 'to': toId, 'holdMs': holdMs};
   }
 
+  Future<Map<String, Object?>> pinch(String id, double scale) async {
+    if (scale <= 0) {
+      throw MilliActionException('bad_scale', 'scale must be > 0, got $scale.');
+    }
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final center = _centerOf(element, id);
+    const gap = 120.0;
+    final binding = GestureBinding.instance;
+    final p1 = ++_pointerId;
+    final p2 = ++_pointerId;
+    var a = center - const Offset(gap / 2, 0);
+    var b = center + const Offset(gap / 2, 0);
+    final endA = center - Offset(gap / 2 * scale, 0);
+    final endB = center + Offset(gap / 2 * scale, 0);
+    binding.handlePointerEvent(PointerDownEvent(pointer: p1, position: a));
+    binding.handlePointerEvent(PointerDownEvent(pointer: p2, position: b));
+    await SchedulerBinding.instance.endOfFrame;
+    const steps = 8;
+    final da = Offset((endA.dx - a.dx) / steps, (endA.dy - a.dy) / steps);
+    final db = Offset((endB.dx - b.dx) / steps, (endB.dy - b.dy) / steps);
+    for (var i = 0; i < steps; i++) {
+      a += da;
+      b += db;
+      binding.handlePointerEvent(
+          PointerMoveEvent(pointer: p1, position: a, delta: da));
+      binding.handlePointerEvent(
+          PointerMoveEvent(pointer: p2, position: b, delta: db));
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    binding.handlePointerEvent(PointerUpEvent(pointer: p1, position: a));
+    binding.handlePointerEvent(PointerUpEvent(pointer: p2, position: b));
+    await SchedulerBinding.instance.endOfFrame;
+    return {'pinched': id, 'scale': scale};
+  }
+
   Future<Map<String, Object?>> swipe(String id, String direction,
       {double distance = 200}) async {
     final unit = _swipeDirections[direction];

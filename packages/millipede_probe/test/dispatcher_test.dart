@@ -144,4 +144,26 @@ void main() {
     final result = await d.handle('drag', {'id': id, 'toId': 'm999'});
     expect((result['error']! as Map)['code'], 'stale_element');
   });
+
+  testWidgets('pinch through the dispatcher updates scale', (tester) async {
+    double? captured;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: GestureDetector(
+                onTap: () {},
+                onScaleUpdate: (d) => captured = d.scale,
+                child: Container(
+                    width: 200, height: 200, color: const Color(0xFF4CAF50))))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'tappable')['id']! as String;
+    final future = d.handle('pinch', {'id': id, 'scale': '2.0'});
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final result = await future;
+    expect(result.containsKey('error'), isFalse, reason: '$result');
+    expect(captured, isNotNull);
+  });
 }

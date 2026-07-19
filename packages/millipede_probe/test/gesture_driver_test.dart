@@ -186,4 +186,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(items.first, isNot('A'));
   });
+
+  testWidgets('pinch out reports a scale > 1', (tester) async {
+    double? captured;
+    await tester.pumpWidget(_wrap(Center(
+      child: GestureDetector(
+        onTap: () {},
+        onScaleUpdate: (d) => captured = d.scale,
+        child: Container(width: 200, height: 200, color: const Color(0xFF4CAF50)),
+      ),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'tappable');
+    await _pumped(tester, GestureDriver(registry).pinch(id, 2.0));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(captured, isNotNull);
+    expect(captured!, greaterThan(1.0));
+  });
+
+  testWidgets('pinch rejects a non-positive scale', (tester) async {
+    await tester.pumpWidget(_wrap(const Text('x')));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'text');
+    await expectLater(GestureDriver(registry).pinch(id, 0),
+        throwsA(isA<MilliActionException>()));
+  });
 }
