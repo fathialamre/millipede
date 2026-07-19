@@ -43,8 +43,10 @@ PatchResult patchPubspec(
     (path != null) != (versionConstraint != null),
     'Exactly one of path or versionConstraint must be provided',
   );
-  // Default to version mode if somehow both are null (satisfies assertion above).
-  versionConstraint ??= path == null ? probeVersionConstraint : null;
+  // Production fallback (asserts are stripped in the compiled exe): if neither
+  // was supplied, default to a version dependency rather than throwing.
+  final constraint =
+      path == null ? (versionConstraint ?? probeVersionConstraint) : null;
 
   // Check idempotency before attempting any edit.
   if (pubspecContent.contains('millipede_probe')) {
@@ -71,8 +73,7 @@ PatchResult patchPubspec(
     }
 
     // Insert the probe entry: path map or bare version string.
-    final dynamic probeValue =
-        path != null ? {'path': path} : versionConstraint!;
+    final dynamic probeValue = path != null ? {'path': path} : constraint!;
     editor.update(['dev_dependencies', 'millipede_probe'], probeValue);
 
     return PatchResult(
