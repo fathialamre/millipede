@@ -29,21 +29,25 @@ class McpToolResult {
       : content = [
           {'type': 'text', 'text': jsonEncode(data)}
         ],
+        payload = data,
         isError = false;
 
   McpToolResult.image(String base64Png)
       : content = [
           {'type': 'image', 'data': base64Png, 'mimeType': 'image/png'}
         ],
+        payload = const {'image': true},
         isError = false;
 
   McpToolResult.error(String message)
       : content = [
           {'type': 'text', 'text': message}
         ],
+        payload = {'error': message},
         isError = true;
 
   final List<Map<String, Object?>> content;
+  final Object? payload;
   final bool isError;
 
   Map<String, Object?> toJson() => {'content': content, 'isError': isError};

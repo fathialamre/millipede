@@ -166,4 +166,10 @@ void main() {
     expect(content['data'], 'aGVsbG8=');
     expect(content['mimeType'], 'image/png');
   });
+
+  test('McpToolResult.payload exposes the underlying data', () {
+    expect(McpToolResult.json({'a': 1}).payload, {'a': 1});
+    expect(McpToolResult.image('aGk=').payload, {'image': true});
+    expect(McpToolResult.error('boom').payload, {'error': 'boom'});
+  });
 }
