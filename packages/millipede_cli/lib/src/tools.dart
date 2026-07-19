@@ -156,6 +156,16 @@ List<McpTool> buildTools(MilliSession session) {
           {'id': _str(args['id']), 'holdMs': _str(args['hold_ms'], '600')}),
     ),
     McpTool(
+      name: 'double_tap',
+      description: 'Double-tap an element by id.',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+      }, [
+        'id'
+      ]),
+      handler: (args) => passthrough('doubleTap', {'id': _str(args['id'])}),
+    ),
+    McpTool(
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '

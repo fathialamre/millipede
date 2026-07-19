@@ -94,6 +94,29 @@ class GestureDriver {
     return {'longPressed': id, 'holdMs': holdMs};
   }
 
+  Future<Map<String, Object?>> doubleTap(String id) async {
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final center = _centerOf(element, id);
+    final binding = GestureBinding.instance;
+    void tapOnce() {
+      final pointer = ++_pointerId;
+      binding.handlePointerEvent(
+          PointerDownEvent(pointer: pointer, position: center));
+      binding.handlePointerEvent(
+          PointerUpEvent(pointer: pointer, position: center));
+    }
+
+    tapOnce();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    tapOnce();
+    // Wait long enough for DoubleTapGestureRecognizer's 40 ms countdown to
+    // fire and confirm the gesture, then settle the frame.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await SchedulerBinding.instance.endOfFrame;
+    return {'doubleTapped': id};
+  }
+
   Offset _centerOf(Element element, String id) {
     final ro = element.renderObject;
     if (ro is! RenderBox || !ro.attached || !ro.hasSize) {

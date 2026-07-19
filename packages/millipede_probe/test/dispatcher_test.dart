@@ -84,4 +84,26 @@ void main() {
     expect(result.containsKey('error'), isFalse, reason: '$result');
     expect(longPressed, isTrue);
   });
+
+  testWidgets('doubleTap through the dispatcher fires', (tester) async {
+    var doubled = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: GestureDetector(
+                onTap: () {},
+                onDoubleTap: () => doubled = true,
+                child: Container(
+                    width: 120, height: 120, color: const Color(0xFF2196F3))))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'tappable')['id']! as String;
+    final future = d.handle('doubleTap', {'id': id});
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final result = await future;
+    expect(result.containsKey('error'), isFalse, reason: '$result');
+    expect(doubled, isTrue);
+  });
 }

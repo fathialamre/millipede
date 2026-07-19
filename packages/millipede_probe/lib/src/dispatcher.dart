@@ -71,6 +71,10 @@ class MilliDispatcher {
           return _driver.longPress(_required(p, 'id'),
               holdMs: int.parse(p['holdMs'] ?? '600'));
         },
+        'doubleTap': (p) async {
+          await _outsideFrame();
+          return _driver.doubleTap(_required(p, 'id'));
+        },
         'route': (_) async => {'route': _routes.current},
         'waitForRoute': (p) => _routes.waitForRoute(
               timeoutMs: int.parse(p['timeoutMs'] ?? '10000'),

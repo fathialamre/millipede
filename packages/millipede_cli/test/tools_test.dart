@@ -51,7 +51,7 @@ McpTool _tool(MilliSession s, String name) =>
     buildTools(s).firstWhere((t) => t.name == name);
 
 void main() {
-  test('exposes exactly the 12 tools in order', () {
+  test('exposes exactly the 13 tools in order', () {
     final (session, _) = _session();
     expect(buildTools(session).map((t) => t.name).toList(), [
       'list_devices',
@@ -62,6 +62,7 @@ void main() {
       'type',
       'scroll',
       'long_press',
+      'double_tap',
       'wait_for_route',
       'get_logs',
       'get_network',
@@ -131,6 +132,16 @@ void main() {
     await _tool(session, 'long_press').handler({'id': 'm3'});
     expect(fake.calls.single.$1, 'ext.millipede.longPress');
     expect(fake.calls.single.$2, {'id': 'm3', 'holdMs': '600'});
+    await _tool(session, 'stop').handler({});
+  });
+
+  test('double_tap forwards id to callExt', () async {
+    final (session, fake) = _session();
+    await _tool(session, 'boot').handler({});
+    fake.calls.clear();
+    await _tool(session, 'double_tap').handler({'id': 'm4'});
+    expect(fake.calls.single.$1, 'ext.millipede.doubleTap');
+    expect(fake.calls.single.$2, {'id': 'm4'});
     await _tool(session, 'stop').handler({});
   });
 

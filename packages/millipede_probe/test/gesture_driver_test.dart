@@ -116,4 +116,19 @@ void main() {
     await _pumped(tester, GestureDriver(registry).longPress(id));
     expect(longPressed, isTrue);
   });
+
+  testWidgets('double_tap fires onDoubleTap', (tester) async {
+    var doubled = false;
+    await tester.pumpWidget(_wrap(Center(
+      child: GestureDetector(
+        onTap: () {},
+        onDoubleTap: () => doubled = true,
+        child: Container(width: 120, height: 120, color: const Color(0xFF2196F3)),
+      ),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'tappable');
+    await _pumped(tester, GestureDriver(registry).doubleTap(id));
+    expect(doubled, isTrue);
+  });
 }
