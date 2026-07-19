@@ -107,7 +107,7 @@ void main() {
 
   // ---- wrap() ----
 
-  List<McpTool> _fakeTools() => [
+  List<McpTool> fakeTools() => [
         McpTool(
             name: 'boot',
             description: '',
@@ -129,7 +129,7 @@ void main() {
     final tmp = Directory.systemTemp.createTempSync('milli_rec');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final rec = _rec(tmp);
-    final tools = {for (final t in rec.wrap(_fakeTools())) t.name: t};
+    final tools = {for (final t in rec.wrap(fakeTools())) t.name: t};
 
     await tools['boot']!.handler({});
     await tools['tap']!.handler({'id': 'm3'});
@@ -150,7 +150,7 @@ void main() {
     final tmp = Directory.systemTemp.createTempSync('milli_rec');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final rec = _rec(tmp);
-    final tools = {for (final t in rec.wrap(_fakeTools())) t.name: t};
+    final tools = {for (final t in rec.wrap(fakeTools())) t.name: t};
     expect(tools.containsKey('note_result'), isTrue);
 
     await tools['boot']!.handler({});
@@ -168,7 +168,7 @@ void main() {
     final tmp = Directory.systemTemp.createTempSync('milli_rec');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final rec = _rec(tmp, enabled: false);
-    final tools = {for (final t in rec.wrap(_fakeTools())) t.name: t};
+    final tools = {for (final t in rec.wrap(fakeTools())) t.name: t};
     await tools['boot']!.handler({});
     final res =
         await tools['note_result']!.handler({'status': 'passed', 'summary': 'x'});
