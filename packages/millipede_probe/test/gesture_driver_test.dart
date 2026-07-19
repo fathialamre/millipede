@@ -13,6 +13,14 @@ String _idOf(ElementRegistry registry, String type) {
   return elements.firstWhere((e) => e['type'] == type)['id']! as String;
 }
 
+/// Snapshot and return all element ids of the given [type], in tree order.
+List<String> _idsOf(ElementRegistry registry, String type) =>
+    (TreeReader(registry).snapshot()['elements']! as List)
+        .cast<Map<String, Object?>>()
+        .where((e) => e['type'] == type)
+        .map((e) => e['id']! as String)
+        .toList();
+
 /// Await [action] while pumping frames so endOfFrame/animations complete.
 Future<T> _pumped<T>(WidgetTester tester, Future<T> action) async {
   T? result;
@@ -154,5 +162,28 @@ void main() {
     final id = _idOf(registry, 'text');
     await expectLater(GestureDriver(registry).swipe(id, 'sideways'),
         throwsA(isA<MilliActionException>()));
+  });
+
+  testWidgets('drag reorders a ReorderableListView', (tester) async {
+    final items = ['A', 'B', 'C'];
+    await tester.pumpWidget(_wrap(StatefulBuilder(
+      builder: (context, setState) => ReorderableListView(
+        onReorder: (oldIndex, newIndex) => setState(() {
+          if (newIndex > oldIndex) newIndex -= 1;
+          items.insert(newIndex, items.removeAt(oldIndex));
+        }),
+        children: [
+          for (final label in items)
+            SizedBox(
+                key: ValueKey(label), height: 72, child: Text(label)),
+        ],
+      ),
+    )));
+    final registry = ElementRegistry();
+    final ids = _idsOf(registry, 'text');
+    await _pumped(
+        tester, GestureDriver(registry).drag(ids.first, ids.last, holdMs: 600));
+    await tester.pumpAndSettle();
+    expect(items.first, isNot('A'));
   });
 }

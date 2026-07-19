@@ -189,6 +189,25 @@ List<McpTool> buildTools(MilliSession session) {
       }),
     ),
     McpTool(
+      name: 'drag',
+      description:
+          'Drag an element onto another (to_id). For ReorderableListView '
+          'pass hold_ms≈600 to trigger the long-press pickup.',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'to_id': {'type': 'string', 'description': 'Destination element id'},
+        'hold_ms': {'type': 'number', 'description': 'Default 0; ~600 for reorder'},
+      }, [
+        'id',
+        'to_id'
+      ]),
+      handler: (args) => passthrough('drag', {
+        'id': _str(args['id']),
+        'toId': _str(args['to_id']),
+        'holdMs': _str(args['hold_ms'], '0'),
+      }),
+    ),
+    McpTool(
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '

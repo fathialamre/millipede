@@ -80,6 +80,11 @@ class MilliDispatcher {
           return _driver.swipe(_required(p, 'id'), _required(p, 'direction'),
               distance: double.parse(p['distance'] ?? '200'));
         },
+        'drag': (p) async {
+          await _outsideFrame();
+          return _driver.drag(_required(p, 'id'), _required(p, 'toId'),
+              holdMs: int.parse(p['holdMs'] ?? '0'));
+        },
         'route': (_) async => {'route': _routes.current},
         'waitForRoute': (p) => _routes.waitForRoute(
               timeoutMs: int.parse(p['timeoutMs'] ?? '10000'),

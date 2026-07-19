@@ -147,6 +147,17 @@ class GestureDriver {
     await SchedulerBinding.instance.endOfFrame;
   }
 
+  Future<Map<String, Object?>> drag(String id, String toId,
+      {int holdMs = 0}) async {
+    final source = registry.lookup(id);
+    await _ensureVisible(source);
+    final from = _centerOf(source, id);
+    final target = registry.lookup(toId);
+    final to = _centerOf(target, toId);
+    await _pointerDrag(from, to, holdMs: holdMs);
+    return {'dragged': id, 'to': toId, 'holdMs': holdMs};
+  }
+
   Future<Map<String, Object?>> swipe(String id, String direction,
       {double distance = 200}) async {
     final unit = _swipeDirections[direction];

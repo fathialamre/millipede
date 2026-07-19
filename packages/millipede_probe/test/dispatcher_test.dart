@@ -131,4 +131,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(dismissed, isTrue);
   });
+
+  testWidgets('drag with a stale toId returns stale_element', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ElevatedButton(
+                onPressed: () {}, child: const Text('Src')))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'button')['id']! as String;
+    final result = await d.handle('drag', {'id': id, 'toId': 'm999'});
+    expect((result['error']! as Map)['code'], 'stale_element');
+  });
 }
