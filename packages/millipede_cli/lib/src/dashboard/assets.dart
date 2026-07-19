@@ -104,7 +104,7 @@ function renderPane(){
   var kind={Network:'get_network',Logs:'get_logs',Route:'wait_for_route'}[tab];
   var src=null;for(var k=sel;k<S.events.length;k++){if(S.events[k].tool===kind){src=S.events[k].result;break;}}
   if(tab==='Network'){var reqs=(src&&src.requests)||[];p.innerHTML=reqs.length?reqs.map(function(r){return '<div class="row"><span>'+r.method+'</span><span>'+r.url+'</span><span style="margin-left:auto;color:'+(r.status>=400?'var(--err)':'var(--ok)')+'">'+r.status+'</span><span style="width:60px;text-align:right">'+r.durationMs+' ms</span></div>';}).join(''):'<span class="mut">no network captured near this step</span>';}
-  else if(tab==='Logs'){var logs=(src&&src.logs)||[];p.textContent=logs.length?logs.join('\n'):'no logs captured near this step';}
+  else if(tab==='Logs'){var logs=(src&&src.logs)||[];p.textContent=logs.length?logs.map(function(l){return typeof l==='string'?l:((l.level?'['+l.level+'] ':'')+(l.message!=null?l.message:JSON.stringify(l)));}).join('\n'):'no logs captured near this step';}
   else{p.textContent=src?JSON.stringify(src,null,2):'no route info captured near this step';}
 }
 </script></body></html>''';

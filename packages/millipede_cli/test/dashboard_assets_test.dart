@@ -12,4 +12,11 @@ void main() {
     expect(reportHtml, contains('class="steps"'));
     expect(reportHtml, contains('/shots/'));
   });
+
+  test('report Logs tab formats log entries as objects (not bare join)', () {
+    // Regression guard: probe returns logs as objects with ts/level/message keys.
+    // The JS must use a per-entry formatter, not a bare logs.join('\n').
+    expect(reportHtml, contains('l.message'));
+    expect(reportHtml, isNot(contains("logs.join('\\n')")));
+  });
 }

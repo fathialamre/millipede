@@ -99,6 +99,7 @@ Future<void> _serve(List<String> argv) async {
   }
 
   // Client hung up — clean shutdown.
+  await recorder.finish();
   await session.bridge.disconnect();
   await session.runner.stop();
 }
