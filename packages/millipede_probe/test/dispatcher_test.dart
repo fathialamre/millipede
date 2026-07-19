@@ -63,4 +63,25 @@ void main() {
     final net = await d.handle('network', {});
     expect(net['requests'], isA<List<Object?>>());
   });
+
+  testWidgets('longPress through the dispatcher fires', (tester) async {
+    var longPressed = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ElevatedButton(
+                onPressed: () {},
+                onLongPress: () => longPressed = true,
+                child: const Text('Hold')))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'button')['id']! as String;
+    final future = d.handle('longPress', {'id': id, 'holdMs': '600'});
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final result = await future;
+    expect(result.containsKey('error'), isFalse, reason: '$result');
+    expect(longPressed, isTrue);
+  });
 }

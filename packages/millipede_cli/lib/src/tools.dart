@@ -142,6 +142,20 @@ List<McpTool> buildTools(MilliSession session) {
           {'id': _str(args['id']), 'dy': _str(args['dy'], '300')}),
     ),
     McpTool(
+      name: 'long_press',
+      description:
+          'Long-press an element by id (context menus, reorder handles). '
+          'hold_ms defaults to 600 (must exceed ~500ms).',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'hold_ms': {'type': 'number', 'description': 'Default 600'},
+      }, [
+        'id'
+      ]),
+      handler: (args) => passthrough('longPress',
+          {'id': _str(args['id']), 'holdMs': _str(args['hold_ms'], '600')}),
+    ),
+    McpTool(
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '

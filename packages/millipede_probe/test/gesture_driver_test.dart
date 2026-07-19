@@ -101,4 +101,19 @@ void main() {
     await expectLater(GestureDriver(registry).type(id, 'nope'),
         throwsA(isA<MilliActionException>()));
   });
+
+  testWidgets('long_press fires onLongPress', (tester) async {
+    var longPressed = false;
+    await tester.pumpWidget(_wrap(Center(
+      child: ElevatedButton(
+        onPressed: () {},
+        onLongPress: () => longPressed = true,
+        child: const Text('Hold me'),
+      ),
+    )));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'button');
+    await _pumped(tester, GestureDriver(registry).longPress(id));
+    expect(longPressed, isTrue);
+  });
 }

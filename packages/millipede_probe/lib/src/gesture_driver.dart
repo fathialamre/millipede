@@ -79,6 +79,21 @@ class GestureDriver {
     return {'scrolled': id, 'dy': dy};
   }
 
+  Future<Map<String, Object?>> longPress(String id, {int holdMs = 600}) async {
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final center = _centerOf(element, id);
+    final pointer = ++_pointerId;
+    final binding = GestureBinding.instance;
+    binding.handlePointerEvent(
+        PointerDownEvent(pointer: pointer, position: center));
+    await Future<void>.delayed(Duration(milliseconds: holdMs));
+    binding.handlePointerEvent(
+        PointerUpEvent(pointer: pointer, position: center));
+    await SchedulerBinding.instance.endOfFrame;
+    return {'longPressed': id, 'holdMs': holdMs};
+  }
+
   Offset _centerOf(Element element, String id) {
     final ro = element.renderObject;
     if (ro is! RenderBox || !ro.attached || !ro.hasSize) {
