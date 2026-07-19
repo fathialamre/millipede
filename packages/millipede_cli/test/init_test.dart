@@ -1,4 +1,5 @@
 import 'package:millipede_cli/src/init.dart';
+import 'package:millipede_cli/src/version.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -8,8 +9,10 @@ void main() {
   group('patchPubspec', () {
     const probePath = '/Users/dev/millipede/packages/millipede_probe';
 
-    test('adds millipede_probe under existing dev_dependencies', () {
-      const input = '''
+    // ── path mode ─────────────────────────────────────────────────────────────
+    group('path mode', () {
+      test('adds millipede_probe path dep under existing dev_dependencies', () {
+        const input = '''
 name: my_app
 version: 1.0.0
 
@@ -21,17 +24,17 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 ''';
-      final result = patchPubspec(input, probePath);
-      expect(result.status, PatchStatus.patched);
-      expect(result.content, contains('millipede_probe'));
-      expect(result.content, contains('path: $probePath'));
-      // original deps still there
-      expect(result.content, contains('flutter_test'));
-      expect(result.content, contains('flutter:'));
-    });
+        final result = patchPubspec(input, path: probePath);
+        expect(result.status, PatchStatus.patched);
+        expect(result.content, contains('millipede_probe'));
+        expect(result.content, contains('path: $probePath'));
+        // original deps still there
+        expect(result.content, contains('flutter_test'));
+        expect(result.content, contains('flutter:'));
+      });
 
-    test('creates dev_dependencies section when absent', () {
-      const input = '''
+      test('creates dev_dependencies section when absent (path mode)', () {
+        const input = '''
 name: my_app
 version: 1.0.0
 
@@ -39,16 +42,138 @@ dependencies:
   flutter:
     sdk: flutter
 ''';
-      final result = patchPubspec(input, probePath);
-      expect(result.status, PatchStatus.patched);
-      expect(result.content, contains('dev_dependencies'));
-      expect(result.content, contains('millipede_probe'));
-      expect(result.content, contains('path: $probePath'));
-      // original content still intact
-      expect(result.content, contains('dependencies:'));
-      expect(result.content, contains('flutter:'));
+        final result = patchPubspec(input, path: probePath);
+        expect(result.status, PatchStatus.patched);
+        expect(result.content, contains('dev_dependencies'));
+        expect(result.content, contains('millipede_probe'));
+        expect(result.content, contains('path: $probePath'));
+        // original content still intact
+        expect(result.content, contains('dependencies:'));
+        expect(result.content, contains('flutter:'));
+      });
+
+      test('preserves comments in the pubspec', () {
+        const input = '''
+name: my_app
+# this is important
+version: 1.0.0
+
+dev_dependencies:
+  # test dep
+  flutter_test:
+    sdk: flutter
+''';
+        final result = patchPubspec(input, path: probePath);
+        expect(result.status, PatchStatus.patched);
+        expect(result.content, contains('# this is important'));
+        expect(result.content, contains('# test dep'));
+      });
+
+      test('does not duplicate if run twice (path mode)', () {
+        const input = '''
+name: my_app
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+''';
+        final first = patchPubspec(input, path: probePath);
+        expect(first.status, PatchStatus.patched);
+        final second = patchPubspec(first.content, path: probePath);
+        expect(second.status, PatchStatus.alreadyPresent);
+        expect(second.content, first.content);
+      });
     });
 
+    // ── version mode (default) ────────────────────────────────────────────────
+    group('version mode (default)', () {
+      test('adds millipede_probe as plain version string under dev_dependencies', () {
+        const input = '''
+name: my_app
+version: 1.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+''';
+        final result = patchPubspec(input, versionConstraint: probeVersionConstraint);
+        expect(result.status, PatchStatus.patched);
+        expect(result.content, contains('millipede_probe'));
+        // Must be a bare version string, not a path map.
+        expect(result.content, contains('millipede_probe: $probeVersionConstraint'));
+        expect(result.content, isNot(contains('path:')));
+        // original deps still there
+        expect(result.content, contains('flutter_test'));
+        expect(result.content, contains('flutter:'));
+      });
+
+      test('creates dev_dependencies section when absent (version mode)', () {
+        const input = '''
+name: my_app
+version: 1.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+''';
+        final result = patchPubspec(input, versionConstraint: probeVersionConstraint);
+        expect(result.status, PatchStatus.patched);
+        expect(result.content, contains('dev_dependencies'));
+        expect(result.content, contains('millipede_probe: $probeVersionConstraint'));
+        expect(result.content, isNot(contains('path:')));
+        // original content still intact
+        expect(result.content, contains('dependencies:'));
+        expect(result.content, contains('flutter:'));
+      });
+
+      test('idempotent — already present (version) returns alreadyPresent unchanged', () {
+        const input = '''
+name: my_app
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  millipede_probe: ^0.3.0
+''';
+        final result = patchPubspec(input, versionConstraint: probeVersionConstraint);
+        expect(result.status, PatchStatus.alreadyPresent);
+        expect(result.content, input);
+      });
+
+      test('idempotent — already present (path) still returns alreadyPresent', () {
+        const input = '''
+name: my_app
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  millipede_probe:
+    path: /some/path
+''';
+        final result = patchPubspec(input, versionConstraint: probeVersionConstraint);
+        expect(result.status, PatchStatus.alreadyPresent);
+        expect(result.content, input);
+      });
+
+      test('does not duplicate if run twice (version mode)', () {
+        const input = '''
+name: my_app
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+''';
+        final first = patchPubspec(input, versionConstraint: probeVersionConstraint);
+        expect(first.status, PatchStatus.patched);
+        final second = patchPubspec(first.content, versionConstraint: probeVersionConstraint);
+        expect(second.status, PatchStatus.alreadyPresent);
+        expect(second.content, first.content);
+      });
+    });
+
+    // ── shared ────────────────────────────────────────────────────────────────
     test('idempotent — already present returns alreadyPresent with unchanged content', () {
       const input = '''
 name: my_app
@@ -59,40 +184,9 @@ dev_dependencies:
   millipede_probe:
     path: /some/path
 ''';
-      final result = patchPubspec(input, probePath);
+      final result = patchPubspec(input, path: probePath);
       expect(result.status, PatchStatus.alreadyPresent);
       expect(result.content, input);
-    });
-
-    test('preserves comments in the pubspec', () {
-      const input = '''
-name: my_app
-# this is important
-version: 1.0.0
-
-dev_dependencies:
-  # test dep
-  flutter_test:
-    sdk: flutter
-''';
-      final result = patchPubspec(input, probePath);
-      expect(result.status, PatchStatus.patched);
-      expect(result.content, contains('# this is important'));
-      expect(result.content, contains('# test dep'));
-    });
-
-    test('does not duplicate if run twice', () {
-      const input = '''
-name: my_app
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-''';
-      final first = patchPubspec(input, probePath);
-      expect(first.status, PatchStatus.patched);
-      final second = patchPubspec(first.content, probePath);
-      expect(second.status, PatchStatus.alreadyPresent);
-      expect(second.content, first.content);
     });
   });
 

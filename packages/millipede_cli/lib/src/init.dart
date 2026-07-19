@@ -3,12 +3,7 @@ import 'dart:io';
 import 'package:yaml_edit/yaml_edit.dart';
 
 import 'flutter_resolver.dart';
-
-// ---------------------------------------------------------------------------
-// Compile-time probe-path define (set via -D MILLIPEDE_PROBE_PATH=...)
-// ---------------------------------------------------------------------------
-const _envProbePath =
-    String.fromEnvironment('MILLIPEDE_PROBE_PATH', defaultValue: '');
+import 'version.dart';
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -32,12 +27,25 @@ class PatchResult {
 // patchPubspec
 // ---------------------------------------------------------------------------
 
-/// Adds `dev_dependencies.millipede_probe: {path: probePath}` using yaml_edit.
+/// Adds `dev_dependencies.millipede_probe` using yaml_edit.
 ///
+/// If [path] is provided → a path dependency (local dev).
+/// Otherwise a hosted version dependency using [versionConstraint].
 /// Idempotent: if millipede_probe already under dev_dependencies →
 /// [PatchStatus.alreadyPresent] (unchanged content).
 /// Creates dev_dependencies section if absent.
-PatchResult patchPubspec(String pubspecContent, String probePath) {
+PatchResult patchPubspec(
+  String pubspecContent, {
+  String? path,
+  String? versionConstraint,
+}) {
+  assert(
+    (path != null) != (versionConstraint != null),
+    'Exactly one of path or versionConstraint must be provided',
+  );
+  // Default to version mode if somehow both are null (satisfies assertion above).
+  versionConstraint ??= path == null ? probeVersionConstraint : null;
+
   // Check idempotency before attempting any edit.
   if (pubspecContent.contains('millipede_probe')) {
     return PatchResult(
@@ -62,8 +70,10 @@ PatchResult patchPubspec(String pubspecContent, String probePath) {
       editor.update(['dev_dependencies'], <String, dynamic>{});
     }
 
-    // Insert the probe entry.
-    editor.update(['dev_dependencies', 'millipede_probe'], {'path': probePath});
+    // Insert the probe entry: path map or bare version string.
+    final dynamic probeValue =
+        path != null ? {'path': path} : versionConstraint!;
+    editor.update(['dev_dependencies', 'millipede_probe'], probeValue);
 
     return PatchResult(
       status: PatchStatus.patched,
@@ -201,10 +211,8 @@ List<String> _nonFlags(List<String> argv) {
 
 /// Handler for `millipede init <app-path>`.
 ///
-/// Resolution order for probe path:
-/// 1. `--probe-path <p>` flag
-/// 2. `MILLIPEDE_PROBE_PATH` compile-time define
-/// 3. ERROR with guidance
+/// By default adds millipede_probe as a hosted pub.dev version dependency.
+/// Pass `--probe-path <p>` to use a local path instead (contributor mode).
 ///
 /// Returns 0 on success, 1 on hard errors.
 Future<int> runInit(List<String> argv) async {
@@ -216,21 +224,8 @@ Future<int> runInit(List<String> argv) async {
   }
   final appPath = positional.first;
 
-  // ── Resolve probe path ────────────────────────────────────────────────────
+  // ── Resolve probe dependency mode ─────────────────────────────────────────
   final probePathFlag = _flagValue(argv, '--probe-path');
-  final probePath = probePathFlag.isNotEmpty
-      ? probePathFlag
-      : _envProbePath.isNotEmpty
-          ? _envProbePath
-          : '';
-
-  if (probePath.isEmpty) {
-    stderr.writeln(
-      'millipede init: probe path unknown; rebuild via tool/install.sh which '
-      'sets MILLIPEDE_PROBE_PATH, or pass --probe-path <millipede>/packages/millipede_probe',
-    );
-    return 1;
-  }
 
   // ── Verify app path ───────────────────────────────────────────────────────
   final pubspecFile = File('$appPath/pubspec.yaml');
@@ -241,12 +236,18 @@ Future<int> runInit(List<String> argv) async {
 
   // ── Patch pubspec.yaml ────────────────────────────────────────────────────
   final pubspecContent = pubspecFile.readAsStringSync();
-  final pubspecResult = patchPubspec(pubspecContent, probePath);
+  final pubspecResult = probePathFlag.isNotEmpty
+      ? patchPubspec(pubspecContent, path: probePathFlag)
+      : patchPubspec(pubspecContent, versionConstraint: probeVersionConstraint);
+
+  final depDescription = probePathFlag.isNotEmpty
+      ? 'millipede_probe path dependency'
+      : 'millipede_probe $probeVersionConstraint';
 
   switch (pubspecResult.status) {
     case PatchStatus.patched:
       pubspecFile.writeAsStringSync(pubspecResult.content);
-      stdout.writeln('pubspec.yaml  — patched (added millipede_probe)');
+      stdout.writeln('pubspec.yaml  — patched (added $depDescription)');
     case PatchStatus.alreadyPresent:
       stdout.writeln('pubspec.yaml  — already present (no change)');
     case PatchStatus.couldNotPatch:
