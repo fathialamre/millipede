@@ -9,6 +9,7 @@ import 'package:millipede_cli/src/flutter_resolver.dart';
 import 'package:millipede_cli/src/init.dart';
 import 'package:millipede_cli/src/mcp_server.dart';
 import 'package:millipede_cli/src/register.dart';
+import 'package:millipede_cli/src/session_recorder.dart';
 import 'package:millipede_cli/src/tools.dart';
 import 'package:millipede_cli/src/version.dart';
 import 'package:millipede_cli/src/vm_bridge.dart';
@@ -69,8 +70,22 @@ Future<void> _serve(List<String> argv) async {
     deviceId: deviceId.isEmpty ? null : deviceId,
     deviceLister: DeviceLister.flutter(flutterBin),
   );
+  final recorder = SessionRecorder(
+    sessionsRoot: '$projectPath/.millipede/sessions',
+    appName: projectPath.split(Platform.pathSeparator).last,
+    appPath: projectPath,
+    deviceLabel: deviceId.isEmpty ? 'default device' : deviceId,
+    enabled: Platform.environment['MILLIPEDE_RECORD'] != '0',
+    capturePng: () async {
+      final r = await session.bridge.callExt('screenshot');
+      return r['png'] as String?;
+    },
+  );
   final server = McpServer(
-      name: 'millipede', version: millipedeVersion, tools: buildTools(session));
+    name: 'millipede',
+    version: millipedeVersion,
+    tools: recorder.wrap(buildTools(session)),
+  );
 
   await for (final line
       in stdin.transform(utf8.decoder).transform(const LineSplitter())) {
