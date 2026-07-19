@@ -106,4 +106,29 @@ void main() {
     expect(result.containsKey('error'), isFalse, reason: '$result');
     expect(doubled, isTrue);
   });
+
+  testWidgets('swipe through the dispatcher dismisses a row', (tester) async {
+    var dismissed = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ListView(children: [
+      Dismissible(
+        key: const ValueKey('r0'),
+        onDismissed: (_) => dismissed = true,
+        child: const SizedBox(height: 64, child: Text('row')),
+      ),
+    ]))));
+    final d = _fresh();
+    final snap = await d.handle('snapshot', {});
+    final id = ((snap['elements']! as List).cast<Map<String, Object?>>())
+        .firstWhere((e) => e['type'] == 'text')['id']! as String;
+    final future = d.handle('swipe', {'id': id, 'direction': 'left', 'distance': '400'});
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final result = await future;
+    expect(result.containsKey('error'), isFalse, reason: '$result');
+    await tester.pumpAndSettle();
+    expect(dismissed, isTrue);
+  });
 }

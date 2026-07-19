@@ -166,6 +166,29 @@ List<McpTool> buildTools(MilliSession session) {
       handler: (args) => passthrough('doubleTap', {'id': _str(args['id'])}),
     ),
     McpTool(
+      name: 'swipe',
+      description:
+          'Swipe an element in a direction — for Dismissible (swipe-to-'
+          'delete), PageView, carousels. distance defaults to 200 px; '
+          'increase for wide targets.',
+      inputSchema: _schema({
+        'id': {'type': 'string'},
+        'direction': {
+          'type': 'string',
+          'enum': ['up', 'down', 'left', 'right'],
+        },
+        'distance': {'type': 'number', 'description': 'Pixels, default 200'},
+      }, [
+        'id',
+        'direction'
+      ]),
+      handler: (args) => passthrough('swipe', {
+        'id': _str(args['id']),
+        'direction': _str(args['direction']),
+        'distance': _str(args['distance'], '200'),
+      }),
+    ),
+    McpTool(
       name: 'wait_for_route',
       description:
           'Wait until navigation settles after an action. Returns '

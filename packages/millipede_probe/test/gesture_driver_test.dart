@@ -131,4 +131,28 @@ void main() {
     await _pumped(tester, GestureDriver(registry).doubleTap(id));
     expect(doubled, isTrue);
   });
+
+  testWidgets('swipe left dismisses a Dismissible', (tester) async {
+    var dismissed = false;
+    await tester.pumpWidget(_wrap(ListView(children: [
+      Dismissible(
+        key: const ValueKey('row0'),
+        onDismissed: (_) => dismissed = true,
+        child: const SizedBox(height: 64, child: Text('Swipe me')),
+      ),
+    ])));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'text');
+    await _pumped(tester, GestureDriver(registry).swipe(id, 'left', distance: 400));
+    await tester.pumpAndSettle();
+    expect(dismissed, isTrue);
+  });
+
+  testWidgets('swipe rejects a bad direction', (tester) async {
+    await tester.pumpWidget(_wrap(const Text('x')));
+    final registry = ElementRegistry();
+    final id = _idOf(registry, 'text');
+    await expectLater(GestureDriver(registry).swipe(id, 'sideways'),
+        throwsA(isA<MilliActionException>()));
+  });
 }

@@ -23,6 +23,13 @@ class GestureDriver {
   // High base so synthetic pointers never collide with real ones.
   static int _pointerId = 42000;
 
+  static const Map<String, Offset> _swipeDirections = {
+    'up': Offset(0, -1),
+    'down': Offset(0, 1),
+    'left': Offset(-1, 0),
+    'right': Offset(1, 0),
+  };
+
   Future<Map<String, Object?>> tap(String id) async {
     final element = registry.lookup(id);
     await _ensureVisible(element);
@@ -115,6 +122,44 @@ class GestureDriver {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await SchedulerBinding.instance.endOfFrame;
     return {'doubleTapped': id};
+  }
+
+  Future<void> _pointerDrag(Offset from, Offset to,
+      {int steps = 8, int holdMs = 0}) async {
+    final pointer = ++_pointerId;
+    final binding = GestureBinding.instance;
+    binding.handlePointerEvent(
+        PointerDownEvent(pointer: pointer, position: from));
+    if (holdMs > 0) {
+      await Future<void>.delayed(Duration(milliseconds: holdMs));
+    }
+    final delta =
+        Offset((to.dx - from.dx) / steps, (to.dy - from.dy) / steps);
+    var position = from;
+    for (var i = 0; i < steps; i++) {
+      position += delta;
+      binding.handlePointerEvent(
+          PointerMoveEvent(pointer: pointer, position: position, delta: delta));
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    binding.handlePointerEvent(
+        PointerUpEvent(pointer: pointer, position: position));
+    await SchedulerBinding.instance.endOfFrame;
+  }
+
+  Future<Map<String, Object?>> swipe(String id, String direction,
+      {double distance = 200}) async {
+    final unit = _swipeDirections[direction];
+    if (unit == null) {
+      throw MilliActionException('bad_direction',
+          'direction must be up|down|left|right, got "$direction".');
+    }
+    final element = registry.lookup(id);
+    await _ensureVisible(element);
+    final from = _centerOf(element, id);
+    final to = from + unit * distance;
+    await _pointerDrag(from, to, steps: 6);
+    return {'swiped': id, 'direction': direction, 'distance': distance};
   }
 
   Offset _centerOf(Element element, String id) {
