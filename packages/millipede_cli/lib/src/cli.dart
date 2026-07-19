@@ -1,4 +1,4 @@
-enum MilliCommand { serve, doctor, init, register, help }
+enum MilliCommand { serve, doctor, init, register, dashboard, help }
 
 /// Parses [argv] into a (command, rest) pair.
 ///
@@ -62,6 +62,8 @@ int _firstNonFlagIndex(List<String> argv) {
       return (MilliCommand.init, rest);
     case 'register':
       return (MilliCommand.register, rest);
+    case 'dashboard':
+      return (MilliCommand.dashboard, rest);
     case 'help':
       return (MilliCommand.help, rest);
     case 'serve' || 'run':
@@ -80,6 +82,8 @@ USAGE:
   millipede doctor [--project <path>]     Check setup (flutter, device, probe install).
   millipede init <app-path>               Install the probe into a Flutter app.
   millipede register [--project <path>]   Register this server with Claude Code (claude mcp add).
+  millipede dashboard [--project <path>] [--port <n>] [--no-open]
+      Serve the local web report of recorded sessions (default port 4700).
   millipede help | --help | -h            Show this help.
 
 FLAGS (serve):

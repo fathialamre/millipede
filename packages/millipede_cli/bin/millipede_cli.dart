@@ -39,6 +39,11 @@ Future<void> main(List<String> argv) async {
       exitCode = await runRegister(rest);
       return;
 
+    case MilliCommand.dashboard:
+      stderr.writeln('millipede: dashboard command not yet implemented');
+      exitCode = 1;
+      return;
+
     case MilliCommand.serve:
       await _serve(rest);
   }

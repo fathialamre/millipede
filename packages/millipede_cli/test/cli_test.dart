@@ -33,6 +33,12 @@ void main() {
       expect(rest, isEmpty);
     });
 
+    test('parses the dashboard command and keeps its flags', () {
+      final (cmd, rest) = parseArgs(['dashboard', '--port', '5000']);
+      expect(cmd, MilliCommand.dashboard);
+      expect(rest, ['--port', '5000']);
+    });
+
     test('help word → help command', () {
       final (cmd, _) = parseArgs(['help']);
       expect(cmd, MilliCommand.help);
