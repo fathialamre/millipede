@@ -1,0 +1,38 @@
+name: Analyze and Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: stable
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Get dependencies (workspace)
+        run: flutter pub get
+
+      - name: Analyze probe package
+        run: cd packages/millipede_probe && flutter analyze
+
+      - name: Test probe package
+        run: cd packages/millipede_probe && flutter test
+
+      - name: Analyze cli package
+        run: cd packages/millipede_cli && dart analyze
+
+      - name: Test cli package
+        run: cd packages/millipede_cli && dart test
+
+      # Note: E2E tests are skipped here as they require an iOS simulator,
+      # which is not available in the ubuntu-latest environment.

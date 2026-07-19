@@ -21,7 +21,7 @@ millipede_cli speaks **newline-delimited JSON-RPC on stdio** — one JSON object
 | Flag | Required | Description |
 |---|---|---|
 | `--project` | **yes** | Absolute path to the Flutter app to drive. |
-| `--flutter-bin` | no | Path to the `flutter` binary. Auto-detected from PATH `flutter`, then `~/development/flutter/bin`, `~/flutter/bin`, `/opt/homebrew/bin`, `/usr/local/bin`. Supply only if auto-detection fails. |
+| `--flutter-bin` | no | Path to the `flutter` binary. Auto-detected from PATH `flutter`, then common locations (`~/development/flutter/bin`, `~/flutter/bin`, `/opt/homebrew/bin`, `/usr/local/bin`). Supply only if auto-detection fails. |
 | `--device` | no | Device or simulator UDID. If omitted, the agent calls `list_devices` at runtime to discover available devices and passes one to `boot`. |
 
 ## Install (compiled binary)

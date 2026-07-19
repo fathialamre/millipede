@@ -8,7 +8,7 @@ A Flutter dev-dependency that gives the [millipede](../../README.md) agent the a
 # your app's pubspec.yaml
 dev_dependencies:
   millipede_probe:
-    path: ../millipede/packages/millipede_probe   # until published to pub.dev
+    path: <path-to-millipede>/packages/millipede_probe   # until published to pub.dev
 ```
 
 ## Three-line setup in main.dart

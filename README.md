@@ -1,11 +1,24 @@
 # millipede
 
-Millipede lets an AI agent perceive, drive, and verify a live Flutter app during development. You give it free-form natural-language instructions — "test login with a wrong password and confirm an error message appears" — and the agent improvises the steps itself: it reads the screen as labeled elements, performs real gestures (pointer events, not `onPressed` calls), and verifies outcomes through logs and network traffic. No pre-recorded scripts. No brittle selectors. Every run is live exploration.
+An in-app Flutter probe + MCP CLI — an AI agent perceives, drives, and verifies your live app.
+
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Dart ≥ 3.11](https://img.shields.io/badge/dart-%3E%3D3.11-0175C2.svg)](https://dart.dev)
+[![Flutter ≥ 3.41](https://img.shields.io/badge/flutter-%3E%3D3.41-02569B.svg)](https://flutter.dev)
+
+Give Claude Code a plain-English instruction — *"test login with a wrong password and confirm an error message appears"* — and it improvises every step: reads the screen as labeled elements, performs real pointer-event gestures, waits for navigation to settle, and verifies the outcome through live HTTP traffic and app logs. No pre-recorded scripts. No brittle selectors. Every run is live exploration by the agent.
+
+**Why millipede is different:**
+
+- **Real verification, not just tapping.** The agent inspects HTTP calls, app logs, and route changes to confirm an action *worked* — not just that it *happened*.
+- **Denoised perception.** The live widget tree has hundreds of raw nodes. Millipede distills each screen to ~15–25 labeled elements with stable `m<N>` ids, so the agent focuses on what matters.
+- **No pre-recorded scripts.** Nothing to record, nothing to maintain. You describe the scenario in plain English; the agent improvises the steps.
+- **Runs on your Claude Code subscription.** Millipede exposes an MCP stdio server — no separate API key, no extra cloud account beyond your existing Claude usage.
 
 ## Architecture
 
 ```
-┌─────────────── developer machine (macOS) ───────────────┐
+┌─────────────── developer machine ───────────────────────┐
 │                                                          │
 │  Claude Code ──MCP(stdio)──> millipede_cli               │
 │                                  │                       │
@@ -13,132 +26,120 @@ Millipede lets an AI agent perceive, drive, and verify a live Flutter app during
 │                                  │                       │
 │                        WebSocket (vm_service)            │
 │                                  ▼                       │
-│  ┌──────── iOS Simulator ────────────────┐               │
-│  │  user app + millipede_probe           │               │
-│  │  (registers ext.millipede.* service   │               │
-│  │   extensions on the Dart VM service)  │               │
-│  └────────────────────────────────────────┘              │
+│  ┌──────── device / simulator ───────────────────┐       │
+│  │  user app + millipede_probe                   │       │
+│  │  (registers ext.millipede.* service           │       │
+│  │   extensions on the Dart VM service)          │       │
+│  └───────────────────────────────────────────────┘       │
 └──────────────────────────────────────────────────────────┘
 ```
 
-`millipede_probe` is a Flutter dev-dependency that registers VM service extensions on the running Dart isolate. `millipede_cli` is a Dart CLI that spawns `flutter run --debug`, connects to the probe over the VM service WebSocket, and exposes the 11-tool surface to Claude Code over stdio MCP.
+## Requirements
 
-## Commands
-
-| Command | Description |
+| | |
 |---|---|
-| `millipede serve` | Start the MCP server (default when no subcommand given). |
-| `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project, probe wiring. |
-| `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
-| `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
-| `millipede help` | Print help text. |
+| Dart | ≥ 3.11 (tested 3.11.5) |
+| Flutter | ≥ 3.41 (tested 3.41.9); must be on `PATH` to build the binary |
+| Platform | macOS or Linux; iOS Simulator validated end-to-end; Android follows the same VM-service path but is not yet officially validated |
 
-## Quick start (recommended flow)
+## Install
 
-### 1. Install the CLI
-
-Run the install script from the millipede repo root. It compiles a self-contained binary and places it at `~/.local/bin/millipede` (or any path you supply):
+Clone the repo and run the install script. It compiles a self-contained binary and places it at `~/.local/bin/millipede`:
 
 ```bash
-./tool/install.sh                          # → ~/.local/bin/millipede
-./tool/install.sh /usr/local/bin/millipede # custom path
+git clone https://github.com/fathialamre/millipede.git
+cd millipede
+./tool/install.sh                             # → ~/.local/bin/millipede
+./tool/install.sh /usr/local/bin/millipede    # custom destination
 ```
 
-The binary is self-contained — no `pub get`, no runtime Dart toolchain required.
+Make sure `~/.local/bin` is on your `PATH`. The binary needs no Dart toolchain at runtime — `flutter` is only required at build time, and the CLI auto-detects it at runtime (or pass `--flutter-bin` if auto-detection fails on your machine).
 
-### 2. Wire the probe into your app
+> **Note:** Do not use `dart pub global activate millipede_cli`. This is a pub workspace, so activation re-resolves dependencies on every invocation and prints pub output to stdout, corrupting the MCP JSON-RPC channel.
+
+## Quick Start
+
+The following steps wire the probe into one Flutter app. Repeat for each app you want to test.
+
+### Step 1 — Install the probe
 
 ```bash
 millipede init /path/to/your/app
 ```
 
-`init` patches `pubspec.yaml` (adds `millipede_probe` as a dev-dependency) and `main.dart` (adds `MilliProbe.install()` before `runApp`). It then prints a one-liner reminder to add the route observer:
+`init` patches `pubspec.yaml` (adds `millipede_probe` as a dev-dependency) and `main.dart` (adds `MilliProbe.install()` before `runApp`). It prints a one-liner reminder to add the route observer.
 
-```dart
-// In your MaterialApp:
-MaterialApp(
-  navigatorObservers: [MilliProbe.routeObserver],
-  ...
-)
-```
+### Step 2 — Add the route observer
 
-Add that line to your `MaterialApp` to enable route tracking.
-
-`MilliProbe.install()` is safe to leave in permanently — it is a strict no-op when `kReleaseMode` is true.
-
-### 3. Register with Claude Code
-
-```bash
-cd /path/to/your/app
-millipede register
-# or: millipede register --project /path/to/your/app
-```
-
-### 4. Verify setup
-
-```bash
-millipede doctor --project /path/to/your/app
-```
-
-After all checks pass, open Claude Code and ask it to test your app — it will boot the simulator, explore the UI, and verify outcomes without you touching Xcode or writing a test file.
-
----
-
-### Manual setup (what `init` does, step by step)
-
-If you prefer to wire the probe yourself:
-
-**a. Add the probe to your app's `pubspec.yaml`:**
-
-```yaml
-dev_dependencies:
-  millipede_probe:
-    path: /path/to/millipede/packages/millipede_probe
-```
-
-**b. Install the probe in `main.dart`:**
+Open your `MaterialApp` and add `MilliProbe.routeObserver` to `navigatorObservers`:
 
 ```dart
 import 'package:millipede_probe/millipede_probe.dart';
 
-Future<void> main() async {
-  MilliProbe.install();   // no-op in release builds
-  runApp(const MyApp());
-}
-
-// In your MaterialApp:
-// MaterialApp(
-//   navigatorObservers: [MilliProbe.routeObserver],
-//   ...
-// )
+MaterialApp(
+  navigatorObservers: [MilliProbe.routeObserver],
+  // ...
+)
 ```
 
-**c. Register manually:**
+This enables `wait_for_route` to track in-app navigation. `MilliProbe.install()` is a strict no-op in release builds — safe to leave in permanently.
+
+### Step 3 — Register with Claude Code
 
 ```bash
-claude mcp add millipede -- millipede --project /abs/path/to/your/app
+cd /path/to/your/app
+millipede register
+# or from anywhere:
+millipede register --project /path/to/your/app
 ```
 
-- `--flutter-bin` is **auto-detected** (checks PATH `flutter`, then `~/development/flutter/bin`, `~/flutter/bin`, `/opt/homebrew/bin`, `/usr/local/bin`). Only supply it if auto-detection fails on your machine.
-- `--device` is **optional** — the agent calls `list_devices` at runtime to discover available simulators/devices and passes one to `boot`.
+This runs `claude mcp add millipede -- millipede --project <path>` for you.
 
-## MCP tool surface (11 tools)
+### Step 4 — Verify the setup
 
-| Tool | Purpose |
+```bash
+millipede doctor --project "$(pwd)"
+```
+
+When all checks pass, open Claude Code in your app directory and start testing:
+
+```
+Test that logging in with an invalid password shows an error message.
+Try signing up with a duplicate email and confirm the right error appears.
+Navigate to the settings screen and verify dark mode toggles correctly.
+```
+
+The agent boots the simulator, explores the UI, and verifies outcomes — no Xcode, no test files written.
+
+## Commands
+
+| Command | Description |
 |---|---|
-| `list_devices` | List available devices and simulators. Call before `boot` to discover device IDs. |
-| `boot` | Start the Flutter app (`flutter run --debug`) and connect to its millipede probe. Must be called before any other tool. |
-| `stop` | Stop the running app and disconnect. |
-| `snapshot` | Current screen as ~15–25 labeled elements (id, type, label, text, rect). Ids go stale after the UI changes — re-snapshot. |
-| `tap` | Tap an element by snapshot id (real pointer events). |
+| `millipede` | Start the MCP stdio server (the default — this is what Claude Code invokes). |
+| `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project setup, probe wiring. |
+| `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
+| `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
+| `millipede help` / `--help` | Print help text. |
+
+## MCP Tools
+
+The CLI exposes 11 tools over stdio MCP (newline-delimited JSON-RPC 2.0):
+
+| Tool | Description |
+|---|---|
+| `list_devices` | List available devices and simulators. Call before `boot` to pick a device ID. |
+| `boot` | Start the app (`flutter run --debug`) and connect to the millipede probe. Call this first. |
+| `stop` | Stop the running app and disconnect the probe. |
+| `snapshot` | Current screen as ~15–25 labeled elements (`id`, `type`, `label`, `text`, `rect`). Ids go stale after a UI change — re-snapshot. |
+| `tap` | Tap an element by snapshot id (real pointer events, not `onPressed`). |
 | `type` | Focus a text field by id and type text into it. |
 | `scroll` | Drag-scroll a scrollable element. `dy > 0` scrolls content down. |
-| `wait_for_route` | Wait until navigation settles after an action. Returns `{route, changed}`. Never hangs (default timeout 10 s). Pass `from_route` (the route before the action) to correctly detect navigations that completed before this call arrived. |
-| `get_logs` | Recent app logs (`debugPrint`, Flutter errors, `MilliLog`). |
+| `wait_for_route` | Wait until navigation settles after an action. Returns `{route, changed}`. Pass `from_route` to catch fast navigations that complete before this call arrives. Never hangs (10 s default timeout). |
+| `get_logs` | Recent app logs: `debugPrint`, Flutter framework errors, and `MilliLog` entries. |
 | `get_network` | Recent HTTP calls: method, url, status, durationMs. Use to verify outcomes, not just gestures. |
-| `screenshot` | PNG screenshot of the current screen (diagnostics). |
+| `screenshot` | PNG screenshot of the current screen (for diagnostics). |
 
-## Logging from your app
+### Logging from your app
 
 ```dart
 import 'package:millipede_probe/millipede_probe.dart';
@@ -148,15 +149,33 @@ MilliLog.warn('token expiring soon');
 MilliLog.error('checkout failed: $e');
 ```
 
-Logs are surfaced through `get_logs` so the agent can read them as part of verification.
+`MilliLog` entries appear in `get_logs` and are visible to the agent during verification.
 
-## Limitations (MVP)
+## How It Works
 
-- **Debug builds only.** The probe registers nothing in release builds — this is intentional.
-- **iOS Simulator validated first.** Android emulator support is architecture-neutral but not yet officially validated.
-- **No WebView content.** Elements inside a `WebView` are not visible to the tree reader.
-- **No HTTP request/response bodies.** `get_network` returns method, url, status, and duration only.
-- **No native iOS dialogs.** System permission dialogs, alerts, and share sheets are outside Flutter's render tree.
-- **No state-management introspection.** Riverpod providers, Bloc state, etc. are not directly observable (use `get_logs` + `MilliLog` instead).
+`millipede_probe` registers `ext.millipede.*` Dart VM service extensions on the running isolate. `millipede_cli` spawns `flutter run --debug --machine`, waits for the VM service WebSocket URI, connects via `package:vm_service`, and calls those extensions on every tool invocation. The denoiser walks the live element tree and keeps ~15–25 semantically distinct nodes per screen, each stamped with a stable `m<N>` label so the agent can refer to elements across a multi-step scenario. Errors and logs are captured in-band and surfaced through `get_logs`, so the agent can distinguish "the button was tapped" from "the request actually succeeded."
 
-**Next milestone:** record-then-freeze test generation — sessions driven by the agent become stable, replayable test files.
+See [docs/architecture.md](docs/architecture.md) for full detail.
+
+## Limitations
+
+- **Debug/profile builds only.** The probe is a strict no-op in release builds — this is intentional.
+- **iOS Simulator validated.** Android emulator follows the same VM-service path but is not yet officially validated.
+- **No WebView content.** Elements inside a `WebView` widget are invisible to the tree reader.
+- **HTTP metadata only.** `get_network` captures method, url, status, and duration — no request or response bodies.
+- **No native system dialogs.** iOS permission dialogs, share sheets, and native alerts are outside Flutter's render tree.
+- **No state-management introspection.** Riverpod providers, Bloc state, etc. are not directly observable; use `MilliLog` to surface what you need.
+
+## Roadmap
+
+- **Record-then-freeze** — agent sessions become stable, replayable test files.
+- **Semantic-map persistence** — reuse labeled element maps across runs.
+- **Human dashboard** — live view of what the agent sees and does.
+
+## Contributing
+
+Contributions are welcome. Please open an issue before sending a large pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
