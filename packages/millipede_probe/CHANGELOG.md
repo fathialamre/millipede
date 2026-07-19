@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0] - 2026-07-15
 
-No probe API changes; version bumped in lockstep with the toolchain.
+- First pub.dev release.
+- No probe API changes; version bumped in lockstep with the toolchain.
 
 ## [0.2.0] - 2026-07-15
 

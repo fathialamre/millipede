@@ -1,14 +1,30 @@
 # millipede_probe
 
+[![pub package](https://img.shields.io/pub/v/millipede_probe.svg)](https://pub.dev/packages/millipede_probe)
+
 A Flutter dev-dependency that gives the [millipede](../../README.md) agent the ability to perceive, drive, and verify your app from the outside. It is a strict no-op in release builds — zero footprint, zero security risk.
 
 ## Install
+
+Add `millipede_probe` to your app's `pubspec.yaml` dev_dependencies:
+
+```yaml
+# your app's pubspec.yaml
+dev_dependencies:
+  millipede_probe: ^0.3.0
+```
+
+Then run `flutter pub get` in your app directory.
+
+### Local development (unpublished changes)
+
+If you are working on the probe itself and want to test local changes, use a path dependency instead:
 
 ```yaml
 # your app's pubspec.yaml
 dev_dependencies:
   millipede_probe:
-    path: <path-to-millipede>/packages/millipede_probe   # until published to pub.dev
+    path: <path-to-millipede>/packages/millipede_probe
 ```
 
 ## Three-line setup in main.dart

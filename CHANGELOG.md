@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`millipede register`** subcommand — runs `claude mcp add millipede -- millipede --project <path>` so manual registration is a single command.
 - **`millipede help` / `--help`** — structured help text for all subcommands.
 - **Single-source version** — version string defined once in `tool/install.sh` and stamped into the binary at build time; no more drift between install script and source.
+- Published `millipede_probe` to pub.dev; `millipede init` now adds it as a versioned dependency (`millipede_probe: ^0.3.0`). Use `--probe-path` for a local path dependency.
 
 ## [0.2.0] — 2026-07-15
 

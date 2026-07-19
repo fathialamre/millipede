@@ -5,6 +5,7 @@ An in-app Flutter probe + MCP CLI — an AI agent perceives, drives, and verifie
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Dart ≥ 3.11](https://img.shields.io/badge/dart-%3E%3D3.11-0175C2.svg)](https://dart.dev)
 [![Flutter ≥ 3.41](https://img.shields.io/badge/flutter-%3E%3D3.41-02569B.svg)](https://flutter.dev)
+[![pub package](https://img.shields.io/pub/v/millipede_probe.svg)](https://pub.dev/packages/millipede_probe)
 
 Give Claude Code a plain-English instruction — *"test login with a wrong password and confirm an error message appears"* — and it improvises every step: reads the screen as labeled elements, performs real pointer-event gestures, waits for navigation to settle, and verifies the outcome through live HTTP traffic and app logs. No pre-recorded scripts. No brittle selectors. Every run is live exploration by the agent.
 
@@ -67,7 +68,16 @@ The following steps wire the probe into one Flutter app. Repeat for each app you
 millipede init /path/to/your/app
 ```
 
-`init` patches `pubspec.yaml` (adds `millipede_probe` as a dev-dependency) and `main.dart` (adds `MilliProbe.install()` before `runApp`). It prints a one-liner reminder to add the route observer.
+`init` patches `pubspec.yaml` (adds `millipede_probe: ^0.3.0` as a dev-dependency) and `main.dart` (adds `MilliProbe.install()` before `runApp`). It prints a one-liner reminder to add the route observer.
+
+After running `init`, run `flutter pub get` in your app directory to fetch `millipede_probe` from pub.dev:
+
+```bash
+cd /path/to/your/app
+flutter pub get
+```
+
+> **Local probe development:** If you are testing unpublished probe changes, pass `--probe-path <path-to-millipede>/packages/millipede_probe` to `init` and it will add a local path dependency instead.
 
 ### Step 2 — Add the route observer
 
