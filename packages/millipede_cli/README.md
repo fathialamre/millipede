@@ -10,6 +10,7 @@ The MCP server side of [millipede](../../README.md). It spawns `flutter run --de
 | `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project, probe wiring. |
 | `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
 | `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
+| `millipede dashboard [--project <path>] [--port <n>] [--no-open]` | Serve the local web report of recorded sessions (default port 4700). |
 | `millipede help` | Print help text. |
 
 ## Protocol

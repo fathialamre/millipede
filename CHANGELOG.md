@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `swipe` (Dismissible/PageView/carousels), `drag` (ReorderableListView, via
   `to_id` + `hold_ms`), and `pinch` (multi-touch zoom). Each synthesizes real
   pointer events through the probe, mirroring `tap`/`type`/`scroll`.
+- Session recording: every MCP session is written to `.millipede/sessions/`
+  (`meta.json` + `events.jsonl` + per-gesture screenshots). Disable with
+  `MILLIPEDE_RECORD=0`.
+- `millipede dashboard` — a local web report (Master–Detail) that replays a
+  recorded session with screenshots, element overlays, network, logs, and routes.
+- `note_result` MCP tool — records a pass/fail verdict into the session.
+- Probe `snapshot` now returns the logical `screen` size (probe 0.5.0) for exact
+  overlay alignment.
 
 ## [0.3.0] — 2026-07-15
 

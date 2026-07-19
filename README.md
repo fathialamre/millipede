@@ -129,7 +129,19 @@ The agent boots the simulator, explores the UI, and verifies outcomes — no Xco
 | `millipede doctor [--project <path>]` | Preflight check: flutter binary, devices, project setup, probe wiring. |
 | `millipede init <app-path>` | Patch the target app's `pubspec.yaml` and `main.dart` to install the probe. |
 | `millipede register [--project <path>]` | Register this server with Claude Code via `claude mcp add`. |
+| `millipede dashboard [--project <path>] [--port <n>] [--no-open]` | Serve the local web report of recorded sessions (default port 4700). |
 | `millipede help` / `--help` | Print help text. |
+
+### Viewing test sessions
+
+Every run is recorded to `.millipede/sessions/`. To review one:
+
+    millipede dashboard --project /path/to/your/app
+
+This opens a local report (http://localhost:4700) listing every session; open
+one for a step-by-step replay — screenshots with element overlays, plus the
+network calls, logs, and route changes tied to each step. Disable recording
+with `MILLIPEDE_RECORD=0`.
 
 ## MCP Tools
 
@@ -183,9 +195,9 @@ See [docs/architecture.md](docs/architecture.md) for full detail.
 
 ## Roadmap
 
-- **Record-then-freeze** — agent sessions become stable, replayable test files.
+- **Record-then-freeze** — ✅ sessions are recorded to `.millipede/sessions/`; freeze-to-test is next.
 - **Semantic-map persistence** — reuse labeled element maps across runs.
-- **Human dashboard** — live view of what the agent sees and does.
+- **Human dashboard** — ✅ `millipede dashboard` renders a per-session Master–Detail report.
 
 ## Contributing
 
