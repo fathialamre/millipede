@@ -108,4 +108,13 @@ void main() {
     final sw = elements.singleWhere((e) => e['type'] == 'switch');
     expect(sw['tappable'], true);
   });
+
+  testWidgets('snapshot includes the logical screen size', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: Center(child: Text('hi')))));
+    final snap = TreeReader(ElementRegistry.instance).snapshot();
+    final screen = snap['screen'] as Map<String, Object?>;
+    expect(screen['w'], greaterThan(0));
+    expect(screen['h'], greaterThan(0));
+  });
 }

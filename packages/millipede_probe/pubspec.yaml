@@ -1,6 +1,6 @@
 name: millipede_probe
 description: In-app probe that lets AI agents perceive, drive, and verify a live Flutter app via ext.millipede.* VM service extensions.
-version: 0.4.0
+version: 0.5.0
 repository: https://github.com/fathialamre/millipede
 homepage: https://github.com/fathialamre/millipede
 issue_tracker: https://github.com/fathialamre/millipede/issues

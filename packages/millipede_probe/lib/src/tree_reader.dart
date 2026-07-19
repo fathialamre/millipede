@@ -17,7 +17,12 @@ class TreeReader {
     final elements = <Map<String, Object?>>[];
     final root = WidgetsBinding.instance.rootElement;
     if (root != null) _visit(root, elements);
-    return {'generation': registry.generation, 'elements': elements};
+    final size = RendererBinding.instance.renderViews.first.size;
+    return {
+      'generation': registry.generation,
+      'elements': elements,
+      'screen': {'w': size.width.round(), 'h': size.height.round()},
+    };
   }
 
   void _visit(Element element, List<Map<String, Object?>> out) {

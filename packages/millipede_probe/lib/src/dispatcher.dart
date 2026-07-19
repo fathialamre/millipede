@@ -12,7 +12,7 @@ import 'route_tracker.dart';
 import 'screenshot.dart';
 import 'tree_reader.dart';
 
-const String probeVersion = '0.4.0';
+const String probeVersion = '0.5.0';
 
 typedef _Handler = Future<Map<String, Object?>> Function(
     Map<String, String> params);
