@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Records an MCP session to <sessionsRoot>/<id>/ as meta.json + events.jsonl
+/// Records an MCP session to `<sessionsRoot>/<id>/` as meta.json + events.jsonl
 /// (+ shots/). All methods are no-ops when [enabled] is false.
 class SessionRecorder {
   SessionRecorder({
@@ -54,7 +54,7 @@ class SessionRecorder {
       'verdict': null,
     };
     _writeMeta();
-    _events = File('$dir/events.jsonl').openWrite(mode: FileMode.write);
+    _events = File('$dir/events.jsonl').openWrite(mode: FileMode.writeOnlyAppend);
   }
 
   Future<void> record({
@@ -119,13 +119,15 @@ class SessionRecorder {
   // --- internals ---
 
   void _writeMeta() {
-    final tmp = File('$_dir/meta.json.tmp');
+    final dir = _dir;
+    if (dir == null) return;
+    final tmp = File('$dir/meta.json.tmp');
     tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(_meta));
-    tmp.renameSync('$_dir/meta.json');
+    tmp.renameSync('$dir/meta.json');
   }
 
   Future<String?> _resolveCommit() async {
-    if (_gitCommit != null) return _gitCommit!();
+    if (_gitCommit != null) return _gitCommit();
     try {
       final r = await Process.run('git', ['rev-parse', '--short', 'HEAD'],
           workingDirectory: appPath);
@@ -143,6 +145,6 @@ class SessionRecorder {
 
   String _stamp(DateTime t) {
     String p(int v, [int w = 2]) => v.toString().padLeft(w, '0');
-    return '${t.year}${p(t.month)}${p(t.day)}-${p(t.hour)}${p(t.minute)}${p(t.second)}';
+    return '${p(t.year, 4)}${p(t.month)}${p(t.day)}-${p(t.hour)}${p(t.minute)}${p(t.second)}';
   }
 }
