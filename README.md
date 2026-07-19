@@ -133,7 +133,7 @@ The agent boots the simulator, explores the UI, and verifies outcomes — no Xco
 
 ## MCP Tools
 
-The CLI exposes 11 tools over stdio MCP (newline-delimited JSON-RPC 2.0):
+The CLI exposes 16 tools over stdio MCP (newline-delimited JSON-RPC 2.0):
 
 | Tool | Description |
 |---|---|
@@ -144,6 +144,11 @@ The CLI exposes 11 tools over stdio MCP (newline-delimited JSON-RPC 2.0):
 | `tap` | Tap an element by snapshot id (real pointer events, not `onPressed`). |
 | `type` | Focus a text field by id and type text into it. |
 | `scroll` | Drag-scroll a scrollable element. `dy > 0` scrolls content down. |
+| `long_press` | Long-press an element by snapshot id (holds the pointer for `duration_ms`, default 500 ms). |
+| `double_tap` | Double-tap an element by snapshot id with configurable inter-tap interval. |
+| `swipe` | Swipe across an element (direction: `left`/`right`/`up`/`down`). Suitable for Dismissible, PageView, and carousels. |
+| `drag` | Drag one element onto another by snapshot id. Use `to_id` to specify the drop target; `hold_ms` controls the press duration before dragging (default 500 ms). Suitable for ReorderableListView. |
+| `pinch` | Pinch-zoom an element using two synthetic pointer tracks. `scale > 1` zooms in, `scale < 1` zooms out. |
 | `wait_for_route` | Wait until navigation settles after an action. Returns `{route, changed}`. Pass `from_route` to catch fast navigations that complete before this call arrives. Never hangs (10 s default timeout). |
 | `get_logs` | Recent app logs: `debugPrint`, Flutter framework errors, and `MilliLog` entries. |
 | `get_network` | Recent HTTP calls: method, url, status, durationMs. Use to verify outcomes, not just gestures. |

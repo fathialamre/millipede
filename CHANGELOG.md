@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-07-19
+
+### Added
+
+- **Five new gestures** exposed as MCP tools — `long_press`, `double_tap`,
+  `swipe` (Dismissible/PageView/carousels), `drag` (ReorderableListView, via
+  `to_id` + `hold_ms`), and `pinch` (multi-touch zoom). Each synthesizes real
+  pointer events through the probe, mirroring `tap`/`type`/`scroll`.
+
 ## [0.3.0] — 2026-07-15
 
 ### Added
@@ -38,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Demo app** — `examples/demo_app` with fake login, tabs, list view, and fake HTTP calls for end-to-end validation.
 - **iOS Simulator e2e** — 16-check scenario validated end-to-end on iOS Simulator (probe: 30 tests; CLI: 95 tests).
 
+[0.4.0]: https://github.com/fathialamre/millipede/releases/tag/v0.4.0
 [0.3.0]: https://github.com/fathialamre/millipede/releases/tag/v0.3.0
 [0.2.0]: https://github.com/fathialamre/millipede/releases/tag/v0.2.0
 [0.1.0]: https://github.com/fathialamre/millipede/releases/tag/v0.1.0
