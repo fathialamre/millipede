@@ -135,9 +135,9 @@ class SessionRecorder {
           final startMs = _clock().millisecondsSinceEpoch;
           final result = await t.handler(args);
           final ok = !result.isError;
+          final elapsed = _clock().millisecondsSinceEpoch - startMs;
           if (t.name == 'boot' && ok) await start();
           if (isRecording) {
-            final elapsed = _clock().millisecondsSinceEpoch - startMs;
             String? shot;
             if (ok && _gestures.contains(t.name)) {
               shot = await captureShot(_seq + 1);
