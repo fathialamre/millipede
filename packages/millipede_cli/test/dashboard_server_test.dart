@@ -96,4 +96,8 @@ void main() {
     expect(await report.transform(utf8.decoder).join(), contains('class="steps"'));
     client.close();
   });
+
+  test('dashboardUrl builds a loopback url', () {
+    expect(dashboardUrl(4700), 'http://localhost:4700/');
+  });
 }

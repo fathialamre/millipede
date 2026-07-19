@@ -139,3 +139,45 @@ class DashboardServer {
         : null;
   }
 }
+
+String dashboardUrl(int port) => 'http://localhost:$port/';
+
+String _dashFlag(List<String> argv, String name, String fallback) {
+  final i = argv.indexOf(name);
+  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback;
+}
+
+Future<int> runDashboard(List<String> argv) async {
+  final projectPath = _dashFlag(argv, '--project', Directory.current.path);
+  final port = int.tryParse(_dashFlag(argv, '--port', '4700')) ?? 4700;
+  final noOpen = argv.contains('--no-open');
+  final sessionsDir = Directory('$projectPath/.millipede/sessions');
+
+  final DashboardServer server;
+  try {
+    server = await DashboardServer.bind(sessionsDir: sessionsDir, port: port);
+  } on SocketException catch (e) {
+    stderr.writeln('millipede dashboard: cannot bind port $port — ${e.message}');
+    return 1;
+  }
+
+  final url = dashboardUrl(server.port);
+  stdout.writeln('millipede dashboard → $url  (Ctrl-C to stop)');
+  if (!noOpen) _openBrowser(url);
+  // Serve until the process is interrupted.
+  await ProcessSignal.sigint.watch().first;
+  await server.close();
+  return 0;
+}
+
+void _openBrowser(String url) {
+  try {
+    if (Platform.isMacOS) {
+      Process.run('open', [url]);
+    } else if (Platform.isLinux) {
+      Process.run('xdg-open', [url]);
+    }
+  } catch (_) {
+    // Best-effort: the URL is already printed to stdout.
+  }
+}

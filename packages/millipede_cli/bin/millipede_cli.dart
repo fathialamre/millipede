@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:millipede_cli/src/app_runner.dart';
 import 'package:millipede_cli/src/cli.dart';
+import 'package:millipede_cli/src/dashboard/server.dart';
 import 'package:millipede_cli/src/device_lister.dart';
 import 'package:millipede_cli/src/doctor.dart';
 import 'package:millipede_cli/src/flutter_resolver.dart';
@@ -40,8 +41,7 @@ Future<void> main(List<String> argv) async {
       return;
 
     case MilliCommand.dashboard:
-      stderr.writeln('millipede: dashboard command not yet implemented');
-      exitCode = 1;
+      exitCode = await runDashboard(rest);
       return;
 
     case MilliCommand.serve:
