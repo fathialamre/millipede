@@ -19,8 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `millipede dashboard` — a local web report (Master–Detail) that replays a
   recorded session with screenshots, element overlays, network, logs, and routes.
 - `note_result` MCP tool — records a pass/fail verdict into the session.
-- Probe `snapshot` now returns the logical `screen` size (probe 0.5.0) for exact
+- Probe `snapshot` now returns the logical `screen` size (probe 0.5.1) for exact
   overlay alignment.
+
+### Fixed
+
+- Probe screenshots now capture the full screen at device resolution. The
+  capture bounded the image by the logical view size while the root layer
+  paints in physical pixels, yielding a zoomed top-left crop; it now uses
+  `flutterView.physicalSize` (probe 0.5.1).
 
 ## [0.3.0] — 2026-07-15
 

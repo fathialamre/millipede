@@ -17,7 +17,12 @@ class ScreenshotCapture {
       throw MilliActionException('screenshot_unavailable',
           'Root layer not available — screenshots require a debug build.');
     }
-    final image = await layer.toImage(Offset.zero & view.size);
+    // The root layer paints in PHYSICAL pixels — the RenderView applies the
+    // devicePixelRatio transform inside the layer tree. Capturing `view.size`
+    // (logical) would grab only the top-left logical-sized region: a zoomed
+    // crop of the corner. Capture the full physical extent instead.
+    final image =
+        await layer.toImage(Offset.zero & view.flutterView.physicalSize);
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) {
